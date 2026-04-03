@@ -297,31 +297,45 @@ export default function AdminPage() {
     await loadRequestDetail(selectedRequestId);
   }
 
-  async function createTemplateRequest() {
+  function prefillTemplateRequest(templateId: string) {
+    const prettyTemplate = templateId.charAt(0).toUpperCase() + templateId.slice(1);
+    const suggested = `Template direction: ${prettyTemplate}\n\nWhat should change:\n- \n\nWhat should stay the same:\n- `;
+    setSelectedTemplate(templateId);
+    setTemplateRequestNote((current) => current.trim() ? current : suggested);
+    setFeedback(`${prettyTemplate} template idea added to the request draft.`);
+  }
+
+  async function createGeneralChangeRequest() {
+    const note = templateRequestNote.trim();
+    if (!note) {
+      setFeedback("Add some request details first.");
+      return;
+    }
+
     const prettyTemplate = selectedTemplate.charAt(0).toUpperCase() + selectedTemplate.slice(1);
-    const message = [
-      `Requested template change to \`${selectedTemplate}\`.`,
-      templateRequestNote.trim() ? `Notes: ${templateRequestNote.trim()}` : "",
-    ].filter(Boolean).join("\n\n");
+    const mentionsTemplate = note.toLowerCase().includes("template");
+    const title = mentionsTemplate
+      ? `Review ${prettyTemplate} template direction`
+      : "Portfolio content or design change request";
 
     const res = await fetch("/api/admin/change-requests", {
       method: "POST",
       headers: authHeaders(token),
       body: JSON.stringify({
-        requestType: "template_change",
-        title: `Switch portfolio to ${prettyTemplate} template`,
-        message,
+        requestType: "general_change",
+        title,
+        message: note,
       }),
     });
     const data = await res.json();
 
     if (!res.ok) {
-      setFeedback(data.error || "Template request failed");
+      setFeedback(data.error || "Change request failed");
       return;
     }
 
     setTemplateRequestNote("");
-    setFeedback("Template change request created.");
+    setFeedback("Change request created.");
     await loadAdminData();
     if (data.requestId) {
       await loadRequestDetail(data.requestId);
@@ -406,7 +420,7 @@ export default function AdminPage() {
                     <button
                       key={template.id}
                       type="button"
-                      onClick={() => setSelectedTemplate(template.id)}
+                      onClick={() => prefillTemplateRequest(template.id)}
                       className={`rounded-2xl border p-4 text-left transition ${
                         selectedTemplate === template.id
                           ? "border-neutral-950 bg-neutral-950 text-white"
@@ -429,18 +443,18 @@ export default function AdminPage() {
                 </div>
 
                 <div className="rounded-2xl border border-black/10 bg-neutral-50 p-4">
-                  <p className="text-sm font-medium text-neutral-900">Create a template-change request</p>
+                  <p className="text-sm font-medium text-neutral-900">Create a general change request</p>
                   <p className="mt-1 text-sm leading-6 text-neutral-600">
-                    This creates tracked work for the agent rather than switching the site immediately.
+                    Use this for any site change. Clicking a template card above just pre-fills this draft with a starting point.
                   </p>
                   <Textarea
                     value={templateRequestNote}
                     onChange={(event) => setTemplateRequestNote(event.target.value)}
-                    className="mt-4 min-h-28"
-                    placeholder="Optional note for the agent, like what should stay the same."
+                    className="mt-4 min-h-32"
+                    placeholder="Describe the change you want: copy updates, layout ideas, template direction, sections to add, what should stay the same, and anything your agent should handle."
                   />
                   <div className="mt-4 flex flex-wrap gap-3">
-                    <Button type="button" onClick={createTemplateRequest}>Create request</Button>
+                    <Button type="button" onClick={createGeneralChangeRequest}>Create request</Button>
                     <Button type="button" variant="outline" onClick={() => void loadAdminData()}>Refresh</Button>
                   </div>
                 </div>
