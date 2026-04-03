@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="wrap stack">
+      <section class="card stack">
+        <h1>Admin</h1>
+        <form id="login-form" class="stack narrow">
+          <input name="password" type="password" placeholder="Admin password" required />
+          <button type="submit">Login</button>
+        </form>
+        <p id="login-status" class="muted"></p>
+      </section>
+
+      <section class="card stack">
+        <h2>Update content</h2>
+        <form id="content-form" class="stack narrow">
+          <input name="key" placeholder="hero_title" required />
+          <textarea name="value" placeholder="New content value" required></textarea>
+          <button type="submit">Save content</button>
+        </form>
+        <p id="content-status" class="muted"></p>
+      </section>
+
+      <section class="card stack">
+        <div class="row">
+          <h2>Overview</h2>
+          <button id="refresh-btn" type="button">Refresh</button>
+        </div>
+        <pre id="overview">Log in, then refresh.</pre>
+      </section>
+    </main>
+    <script src="/admin.js"></script>
+  </body>
+</html>

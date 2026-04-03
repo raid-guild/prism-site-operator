@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Landing Admin MVP</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <section class="hero card">
+        <p class="eyebrow">Minimal site admin MVP</p>
+        <h1 id="hero_title">Loading…</h1>
+        <p id="hero_subtitle"></p>
+      </section>
+
+      <section class="grid">
+        <form id="signup-form" class="card stack">
+          <h2>Signup form</h2>
+          <input name="name" placeholder="Name" />
+          <input name="email" type="email" placeholder="Email" required />
+          <textarea name="notes" placeholder="What are you hoping to launch?"></textarea>
+          <button type="submit">Join waitlist</button>
+          <p id="signup-status" class="muted"></p>
+        </form>
+
+        <form id="request-form" class="card stack" enctype="multipart/form-data">
+          <h2>Content change request</h2>
+          <input name="email" type="email" placeholder="Your email" />
+          <select name="requestType">
+            <option value="content_change">Content change</option>
+            <option value="image_update">Image update</option>
+            <option value="new_section">New section</option>
+          </select>
+          <textarea name="message" placeholder="Change the hero title to…" required></textarea>
+          <input name="image" type="file" accept="image/*" />
+          <button type="submit">Send request</button>
+          <p id="request-status" class="muted"></p>
+        </form>
+      </section>
+
+      <p class="footer-note">Admin: <a href="/admin">/admin</a></p>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>

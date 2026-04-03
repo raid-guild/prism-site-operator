@@ -13,6 +13,9 @@
     },
     {
       "name": "OPENAI_OAUTH_TOKEN"
+    },
+    {
+      "name": "VERCEL_API_KEY"
     }
   ]
 }
