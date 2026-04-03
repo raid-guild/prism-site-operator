@@ -114,6 +114,10 @@ export default function AdminPage() {
   const [assetTags, setAssetTags] = useState("");
   const [assetNotes, setAssetNotes] = useState("");
   const [assetFile, setAssetFile] = useState<File | null>(null);
+  const [editingAssetId, setEditingAssetId] = useState<number | null>(null);
+  const [editingAssetLabel, setEditingAssetLabel] = useState("");
+  const [editingAssetTags, setEditingAssetTags] = useState("");
+  const [editingAssetNotes, setEditingAssetNotes] = useState("");
 
   const loadCurrentTemplate = useCallback(async () => {
     const res = await fetch("/api/portfolio-config");
@@ -430,6 +434,35 @@ export default function AdminPage() {
     await loadAssets();
   }
 
+  function startEditingAsset(asset: AssetItem) {
+    setEditingAssetId(asset.id);
+    setEditingAssetLabel(asset.label || "");
+    setEditingAssetTags(asset.tags || "");
+    setEditingAssetNotes(asset.notes || "");
+  }
+
+  async function saveAssetMetadata(assetId: number) {
+    const res = await fetch(`/api/admin/assets/${assetId}`, {
+      method: "POST",
+      headers: authHeaders(token),
+      body: JSON.stringify({
+        label: editingAssetLabel,
+        tags: editingAssetTags,
+        notes: editingAssetNotes,
+      }),
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      setFeedback(data.error || "Asset update failed");
+      return;
+    }
+
+    setEditingAssetId(null);
+    setFeedback("Asset metadata updated.");
+    await loadAssets();
+  }
+
   return (
     <main className="min-h-screen bg-[linear-gradient(180deg,#f5f2eb_0%,#faf9f6_35%,#ffffff_100%)]">
       <section className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-6 py-8 md:px-10 lg:px-12">
@@ -730,16 +763,34 @@ export default function AdminPage() {
                           const haystack = [asset.label || '', asset.tags || '', asset.notes || '', asset.original_name || ''].join(' ').toLowerCase();
                           return query.trim() ? haystack.includes(query.trim().toLowerCase()) : true;
                         }).map((asset) => (
-                          <div key={asset.id} className="grid gap-4 px-5 py-4 md:grid-cols-[120px_minmax(0,1fr)_180px] md:items-center">
+                          <div key={asset.id} className="grid gap-4 px-5 py-4 md:grid-cols-[120px_minmax(0,1fr)_180px] md:items-start">
                             <div className="overflow-hidden rounded-xl border border-black/10 bg-white">
                               <img src={asset.public_url} alt={asset.label || asset.original_name} className="h-24 w-full object-cover" />
                             </div>
                             <div className="min-w-0">
-                              <p className="truncate font-medium text-neutral-950">{asset.label || asset.original_name}</p>
-                              <p className="mt-1 text-sm text-neutral-500">{asset.original_name}</p>
-                              <p className="mt-2 text-sm leading-6 text-neutral-600">{asset.tags || 'No tags'}</p>
-                              {asset.notes ? <p className="mt-1 line-clamp-2 text-sm leading-6 text-neutral-500">{asset.notes}</p> : null}
-                              <p className="mt-2 text-xs text-neutral-400">Use this asset in future change requests by referencing its label/tags.</p>
+                              {editingAssetId === asset.id ? (
+                                <div className="space-y-3">
+                                  <Input value={editingAssetLabel} onChange={(event) => setEditingAssetLabel(event.target.value)} placeholder="Asset label" />
+                                  <Input value={editingAssetTags} onChange={(event) => setEditingAssetTags(event.target.value)} placeholder="Tags (comma separated)" />
+                                  <Textarea value={editingAssetNotes} onChange={(event) => setEditingAssetNotes(event.target.value)} className="min-h-24" placeholder="Notes, usage ideas, alt text, etc." />
+                                  <div className="flex flex-wrap gap-2">
+                                    <Button type="button" onClick={() => void saveAssetMetadata(asset.id)}>Save metadata</Button>
+                                    <Button type="button" variant="outline" onClick={() => setEditingAssetId(null)}>Cancel</Button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <>
+                                  <p className="truncate font-medium text-neutral-950">{asset.label || asset.original_name}</p>
+                                  <p className="mt-1 text-sm text-neutral-500">{asset.original_name}</p>
+                                  <p className="mt-2 text-sm leading-6 text-neutral-600">{asset.tags || 'No tags'}</p>
+                                  {asset.notes ? <p className="mt-1 line-clamp-2 text-sm leading-6 text-neutral-500">{asset.notes}</p> : null}
+                                  <p className="mt-2 text-xs text-neutral-400">Use this asset in future change requests by referencing its label/tags.</p>
+                                  <div className="mt-3 flex flex-wrap gap-2">
+                                    <Button type="button" variant="outline" onClick={() => startEditingAsset(asset)}>Edit metadata</Button>
+                                    <a href={asset.public_url} target="_blank" rel="noreferrer" className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-black/10 bg-white px-3 text-sm font-medium transition hover:bg-neutral-50">Open asset</a>
+                                  </div>
+                                </>
+                              )}
                             </div>
                             <div className="text-sm text-neutral-500">{formatDate(asset.created_at)}</div>
                           </div>
