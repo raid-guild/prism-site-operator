@@ -46,7 +46,7 @@ app.use((req, res, next) => {
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use('/uploads', express.static(uploadsDir));
+app.use('/api/uploads', express.static(uploadsDir));
 
 function getBearerToken(req) {
   const auth = req.headers.authorization || '';
@@ -250,7 +250,7 @@ app.post('/api/admin/assets/upload', requireAdmin, upload.single('file'), (req, 
     return res.status(400).json({ error: 'file is required' });
   }
 
-  const assetUrl = `/uploads/${req.file.filename}`;
+  const assetUrl = `/api/uploads/${req.file.filename}`;
   const result = createAsset({
     filename: req.file.filename,
     originalName: req.file.originalname,
