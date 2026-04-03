@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd /home/node/clawd/workspace
+
+HEALTH_URL="http://127.0.0.1:4433/api/health"
+LOG_DIR="/home/node/clawd/workspace/logs"
+mkdir -p "$LOG_DIR"
+
+if curl -fsS --max-time 5 "$HEALTH_URL" >/dev/null 2>&1; then
+  echo "API healthy"
+  exit 0
+fi
+
+echo "API down; restarting"
+pkill -f "node src/server.js" >/dev/null 2>&1 || true
+nohup env ADMIN_PASSWORD="${ADMIN_PASSWORD:-changeme}" ADMIN_TOKEN="${ADMIN_TOKEN:-changeme}" PORT=4433 npm run start > "$LOG_DIR/api-app.log" 2>&1 &
+sleep 3
+
+if curl -fsS --max-time 5 "$HEALTH_URL" >/dev/null 2>&1; then
+  echo "API restarted successfully"
+  exit 0
+fi
+
+echo "API restart failed"
+exit 1
