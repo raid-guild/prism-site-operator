@@ -34,8 +34,16 @@ type RequestDetail = {
   comments: RequestComment[];
 };
 
+type ImageSlot = {
+  url?: string;
+  alt?: string;
+};
+
 type PortfolioConfig = {
   templateId?: string;
+  hero?: { image?: ImageSlot };
+  profile?: { avatar?: ImageSlot };
+  about?: { image?: ImageSlot };
 };
 
 type InquiryItem = {
@@ -434,6 +442,43 @@ export default function AdminPage() {
     await loadAssets();
   }
 
+  async function assignAssetToSlot(slot: "hero" | "avatar" | "about", asset: AssetItem) {
+    try {
+      const res = await fetch("/api/portfolio-config");
+      const data = (await res.json()) as { config?: PortfolioConfig };
+      const config = data.config || {};
+
+      if (!config.hero) config.hero = {};
+      if (!config.profile) config.profile = {};
+      if (!config.about) config.about = {};
+
+      const imageValue = {
+        url: asset.public_url,
+        alt: asset.label || asset.original_name,
+      };
+
+      if (slot === "hero") config.hero.image = imageValue;
+      if (slot === "avatar") config.profile.avatar = imageValue;
+      if (slot === "about") config.about.image = imageValue;
+
+      const saveRes = await fetch("/api/admin/portfolio-config", {
+        method: "POST",
+        headers: authHeaders(token),
+        body: JSON.stringify({ config }),
+      });
+      const saveData = await saveRes.json();
+
+      if (!saveRes.ok) {
+        throw new Error(saveData.error || "Failed to assign asset");
+      }
+
+      setFeedback(`Assigned ${asset.label || asset.original_name} to ${slot} image.`);
+      await loadCurrentTemplate();
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : "Failed to assign asset");
+    }
+  }
+
   function startEditingAsset(asset: AssetItem) {
     setEditingAssetId(asset.id);
     setEditingAssetLabel(asset.label || "");
@@ -805,6 +850,9 @@ export default function AdminPage() {
                                   <p className="mt-2 text-xs text-neutral-400">Use this asset in future change requests by referencing its label/tags.</p>
                                   <div className="mt-3 flex flex-wrap gap-2">
                                     <Button type="button" onClick={() => referenceAssetInRequest(asset)}>Reference in request</Button>
+                                    <Button type="button" variant="outline" onClick={() => assignAssetToSlot("hero", asset)}>Use for hero</Button>
+                                    <Button type="button" variant="outline" onClick={() => assignAssetToSlot("avatar", asset)}>Use as avatar</Button>
+                                    <Button type="button" variant="outline" onClick={() => assignAssetToSlot("about", asset)}>Use for about</Button>
                                     <Button type="button" variant="outline" onClick={() => startEditingAsset(asset)}>Edit metadata</Button>
                                     <a href={asset.public_url} target="_blank" rel="noreferrer" className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-black/10 bg-white px-3 text-sm font-medium transition hover:bg-neutral-50">Open asset</a>
                                   </div>

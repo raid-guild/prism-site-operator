@@ -14,6 +14,10 @@ const defaultPortfolioConfig = {
   seo: {
     title: 'Deke — Personal Portfolio',
     description: 'Simple personal portfolio starter built with Next.js and a lightweight admin workflow.',
+    ogImage: {
+      url: '',
+      alt: '',
+    },
   },
   hero: {
     eyebrow: 'Personal site MVP',
@@ -28,12 +32,20 @@ const defaultPortfolioConfig = {
       label: 'Start a project',
       href: '#contact',
     },
+    image: {
+      url: '',
+      alt: '',
+    },
   },
   profile: {
     name: 'Deke',
     tagline: 'Designer and builder for clean portfolio sites and simple landing pages.',
     location: 'Remote, available for freelance projects',
     email: 'hello@example.com',
+    avatar: {
+      url: '',
+      alt: '',
+    },
     socialLinks: [
       { label: 'Email', href: 'mailto:hello@example.com' },
       { label: 'GitHub', href: 'https://github.com/' },
@@ -72,6 +84,10 @@ const defaultPortfolioConfig = {
     title: 'A simple, credible web presence beats a loud one.',
     body:
       'This starter is intentionally lean. It gives you a tasteful personal portfolio layout that we can later connect to your local content API, admin panel, image uploads, and deployment flow.',
+    image: {
+      url: '',
+      alt: '',
+    },
   },
   contact: {
     title: 'Start a conversation',
@@ -84,6 +100,14 @@ const defaultPortfolioConfig = {
     { id: 'contact', enabled: true },
   ],
 };
+
+function normalizeImageAsset(input, fallback) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return fallback;
+  return {
+    url: typeof input.url === 'string' ? input.url : fallback.url,
+    alt: typeof input.alt === 'string' ? input.alt : fallback.alt,
+  };
+}
 
 function parsePortfolioConfig(configJson) {
   if (!configJson) return defaultPortfolioConfig;
@@ -106,11 +130,13 @@ function parsePortfolioConfig(configJson) {
         title: typeof seo.title === 'string' ? seo.title : defaultPortfolioConfig.seo.title,
         description:
           typeof seo.description === 'string' ? seo.description : defaultPortfolioConfig.seo.description,
+        ogImage: normalizeImageAsset(seo.ogImage, defaultPortfolioConfig.seo.ogImage),
       },
       hero: {
         eyebrow: typeof hero.eyebrow === 'string' ? hero.eyebrow : defaultPortfolioConfig.hero.eyebrow,
         title: typeof hero.title === 'string' ? hero.title : defaultPortfolioConfig.hero.title,
         subtitle: typeof hero.subtitle === 'string' ? hero.subtitle : defaultPortfolioConfig.hero.subtitle,
+        image: normalizeImageAsset(hero.image, defaultPortfolioConfig.hero.image),
         primaryCta: {
           label:
             typeof primaryCta.label === 'string'
@@ -138,6 +164,7 @@ function parsePortfolioConfig(configJson) {
         location:
           typeof profile.location === 'string' ? profile.location : defaultPortfolioConfig.profile.location,
         email: typeof profile.email === 'string' ? profile.email : defaultPortfolioConfig.profile.email,
+        avatar: normalizeImageAsset(profile.avatar, defaultPortfolioConfig.profile.avatar),
         socialLinks: Array.isArray(profile.socialLinks) && profile.socialLinks.length
           ? profile.socialLinks
               .filter((link) => link && typeof link === 'object')
@@ -164,6 +191,7 @@ function parsePortfolioConfig(configJson) {
       about: {
         title: typeof about.title === 'string' ? about.title : defaultPortfolioConfig.about.title,
         body: typeof about.body === 'string' ? about.body : defaultPortfolioConfig.about.body,
+        image: normalizeImageAsset(about.image, defaultPortfolioConfig.about.image),
       },
       contact: {
         title: typeof contact.title === 'string' ? contact.title : defaultPortfolioConfig.contact.title,

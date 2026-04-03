@@ -16,11 +16,17 @@ type PortfolioSection = {
   enabled: boolean;
 };
 
+type ImageAsset = {
+  url: string;
+  alt: string;
+};
+
 type PortfolioConfig = {
   templateId: string;
   seo: {
     title: string;
     description: string;
+    ogImage: ImageAsset;
   };
   hero: {
     eyebrow: string;
@@ -28,12 +34,14 @@ type PortfolioConfig = {
     subtitle: string;
     primaryCta: PortfolioLink;
     secondaryCta: PortfolioLink;
+    image: ImageAsset;
   };
   profile: {
     name: string;
     tagline: string;
     location: string;
     email: string;
+    avatar: ImageAsset;
     socialLinks: PortfolioLink[];
   };
   services: string[];
@@ -47,6 +55,7 @@ type PortfolioConfig = {
   about: {
     title: string;
     body: string;
+    image: ImageAsset;
   };
   contact: {
     title: string;
@@ -60,6 +69,7 @@ const defaultPortfolioConfig: PortfolioConfig = {
   seo: {
     title: "Deke — Personal Portfolio",
     description: "Simple personal portfolio starter built with Next.js and a lightweight admin workflow.",
+    ogImage: { url: "", alt: "" },
   },
   hero: {
     eyebrow: "Personal site MVP",
@@ -74,12 +84,14 @@ const defaultPortfolioConfig: PortfolioConfig = {
       label: "Start a project",
       href: "#contact",
     },
+    image: { url: "", alt: "" },
   },
   profile: {
     name: "Deke",
     tagline: "Designer and builder for clean portfolio sites and simple landing pages.",
     location: "Remote, available for freelance projects",
     email: "hello@example.com",
+    avatar: { url: "", alt: "" },
     socialLinks: [
       { label: "Email", href: "mailto:hello@example.com" },
       { label: "GitHub", href: "https://github.com/" },
@@ -118,6 +130,7 @@ const defaultPortfolioConfig: PortfolioConfig = {
     title: "A simple, credible web presence beats a loud one.",
     body:
       "This starter is intentionally lean. It gives you a tasteful personal portfolio layout that we can later connect to your local content API, admin panel, image uploads, and deployment flow.",
+    image: { url: "", alt: "" },
   },
   contact: {
     title: "Start a conversation",
@@ -146,6 +159,15 @@ function normalizeLink(input: unknown, fallback: PortfolioLink): PortfolioLink {
   };
 }
 
+function normalizeImageAsset(input: unknown, fallback: ImageAsset): ImageAsset {
+  if (!isObject(input)) return fallback;
+
+  return {
+    url: typeof input.url === "string" ? input.url : fallback.url,
+    alt: typeof input.alt === "string" ? input.alt : fallback.alt,
+  };
+}
+
 function mergePortfolioConfig(input: unknown): PortfolioConfig {
   if (!isObject(input)) return defaultPortfolioConfig;
 
@@ -164,6 +186,7 @@ function mergePortfolioConfig(input: unknown): PortfolioConfig {
       title: typeof seo.title === "string" ? seo.title : defaultPortfolioConfig.seo.title,
       description:
         typeof seo.description === "string" ? seo.description : defaultPortfolioConfig.seo.description,
+      ogImage: normalizeImageAsset(seo.ogImage, defaultPortfolioConfig.seo.ogImage),
     },
     hero: {
       eyebrow: typeof hero.eyebrow === "string" ? hero.eyebrow : defaultPortfolioConfig.hero.eyebrow,
@@ -171,12 +194,14 @@ function mergePortfolioConfig(input: unknown): PortfolioConfig {
       subtitle: typeof hero.subtitle === "string" ? hero.subtitle : defaultPortfolioConfig.hero.subtitle,
       primaryCta: normalizeLink(hero.primaryCta, defaultPortfolioConfig.hero.primaryCta),
       secondaryCta: normalizeLink(hero.secondaryCta, defaultPortfolioConfig.hero.secondaryCta),
+      image: normalizeImageAsset(hero.image, defaultPortfolioConfig.hero.image),
     },
     profile: {
       name: typeof profile.name === "string" ? profile.name : defaultPortfolioConfig.profile.name,
       tagline: typeof profile.tagline === "string" ? profile.tagline : defaultPortfolioConfig.profile.tagline,
       location: typeof profile.location === "string" ? profile.location : defaultPortfolioConfig.profile.location,
       email: typeof profile.email === "string" ? profile.email : defaultPortfolioConfig.profile.email,
+      avatar: normalizeImageAsset(profile.avatar, defaultPortfolioConfig.profile.avatar),
       socialLinks: socialLinks.length ? socialLinks : defaultPortfolioConfig.profile.socialLinks,
     },
     services: Array.isArray(input.services)
@@ -198,6 +223,7 @@ function mergePortfolioConfig(input: unknown): PortfolioConfig {
     about: {
       title: typeof about.title === "string" ? about.title : defaultPortfolioConfig.about.title,
       body: typeof about.body === "string" ? about.body : defaultPortfolioConfig.about.body,
+      image: normalizeImageAsset(about.image, defaultPortfolioConfig.about.image),
     },
     contact: {
       title: typeof contact.title === "string" ? contact.title : defaultPortfolioConfig.contact.title,
@@ -314,6 +340,16 @@ function ClassicTemplate({ config }: { config: PortfolioConfig }) {
               <CardTitle>Quick snapshot</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 text-sm text-muted-foreground">
+              {config.profile.avatar.url ? (
+                <div className="overflow-hidden rounded-2xl border border-border">
+                  <img src={config.profile.avatar.url} alt={config.profile.avatar.alt || config.profile.name} className="h-48 w-full object-cover" />
+                </div>
+              ) : null}
+              {config.hero.image.url ? (
+                <div className="overflow-hidden rounded-2xl border border-border">
+                  <img src={config.hero.image.url} alt={config.hero.image.alt || config.hero.title} className="h-56 w-full object-cover" />
+                </div>
+              ) : null}
               <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4" />
                 {config.profile.location}
@@ -392,6 +428,11 @@ function ClassicTemplate({ config }: { config: PortfolioConfig }) {
               <p className="text-sm font-medium text-muted-foreground">About</p>
               <h2 className="text-3xl font-semibold tracking-tight">{config.about.title}</h2>
               <p className="leading-8 text-muted-foreground">{config.about.body}</p>
+              {config.about.image.url ? (
+                <div className="overflow-hidden rounded-2xl border border-border">
+                  <img src={config.about.image.url} alt={config.about.image.alt || config.about.title} className="h-64 w-full object-cover" />
+                </div>
+              ) : null}
             </div>
           ) : null}
 
@@ -458,6 +499,11 @@ function EditorialTemplate({ config }: { config: PortfolioConfig }) {
                 <CardTitle>Profile</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3 text-sm text-muted-foreground">
+                {config.profile.avatar.url ? (
+                  <div className="overflow-hidden rounded-2xl border border-border">
+                    <img src={config.profile.avatar.url} alt={config.profile.avatar.alt || config.profile.name} className="h-56 w-full object-cover" />
+                  </div>
+                ) : null}
                 <div className="flex items-center gap-2">
                   <MapPin className="h-4 w-4" />
                   {config.profile.location}
@@ -481,8 +527,13 @@ function EditorialTemplate({ config }: { config: PortfolioConfig }) {
                 <CardHeader>
                   <CardTitle>{config.about.title}</CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="space-y-4">
                   <p className="text-sm leading-7 text-muted-foreground">{config.about.body}</p>
+                  {config.about.image.url ? (
+                    <div className="overflow-hidden rounded-2xl border border-border">
+                      <img src={config.about.image.url} alt={config.about.image.alt || config.about.title} className="h-56 w-full object-cover" />
+                    </div>
+                  ) : null}
                 </CardContent>
               </Card>
             ) : null}
