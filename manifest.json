@@ -2,87 +2,27 @@
   "$schema": "https://agents.pinata.cloud/schemas/manifest.v1.json",
   "version": 1,
   "agent": {
-    "name": "Portfolio CMS Agent",
-    "description": "AI-managed portfolio and landing-page CMS with asset gallery, change requests, local demo hosting, and optional Vercel publishing.",
-    "vibe": "Helpful, design-aware, practical web operator",
-    "emoji": "🎨"
+    "name": "Prism",
+    "description": "website admin",
+    "vibe": null,
+    "emoji": "🤖"
   },
-  "model": {
-    "primary": null
-  },
-  "template": {
-    "slug": "portfolio-cms-agent",
-    "category": "productivity",
-    "partnerName": "Deke",
-    "tags": [
-      "portfolio",
-      "cms",
-      "vercel",
-      "landing-page",
-      "assets"
-    ]
-  },
-  "skills": [],
   "secrets": [
     {
-      "name": "OPENAI_API_KEY",
-      "description": "LLM provider key for the agent runtime.",
-      "required": true
+      "name": "HOOK_API_KEY"
     },
     {
-      "name": "ADMIN_PASSWORD",
-      "description": "Password used for admin login in the portfolio CMS.",
-      "required": true
+      "name": "OPENAI_OAUTH_TOKEN"
     },
     {
-      "name": "ADMIN_TOKEN",
-      "description": "Token used by the admin UI and automation when calling protected admin API routes.",
-      "required": true
-    },
-    {
-      "name": "VERCEL_API_KEY",
-      "description": "Optional Vercel API key used for project creation, deployments, and future domain management.",
-      "required": false
-    },
-    {
-      "name": "VENICE_API_KEY",
-      "description": "Optional Venice API key for change-request drafting helpers.",
-      "required": false
-    }
-  ],
-  "scripts": {
-    "build": "chmod +x workspace/scripts/template-build.sh workspace/scripts/template-start.sh workspace/scripts/template-start-site.sh workspace/scripts/template-start-all.sh && ./workspace/scripts/template-build.sh",
-    "start": "./workspace/scripts/template-start-all.sh"
-  },
-  "tasks": [
-    {
-      "name": "API watchdog for portfolio backend",
-      "schedule": {
-        "kind": "every",
-        "everyMs": 1800000
-      },
-      "prompt": "Run /home/node/clawd/workspace/scripts/check-api.sh. If the API is healthy, stay quiet. If it was restarted or failed, summarize that briefly."
-    },
-    {
-      "name": "Auto-resolve portfolio change requests",
-      "schedule": {
-        "kind": "every",
-        "everyMs": 1800000
-      },
-      "prompt": "Check the local admin API at http://127.0.0.1:4433 for change requests using x-admin-token from ADMIN_TOKEN. Process up to 5 pending/opened requests oldest first. Resolve each fully automatically with best-effort interpretation for demo purposes, add an admin comment explaining what changed, and close it. If a request is truly impossible to interpret, comment why and leave it open. Only announce if work was done or there was an error."
+      "name": "VERCEL_API_KEY"
     }
   ],
   "routes": [
     {
-      "path": "/api",
       "port": 4433,
-      "protected": false
-    },
-    {
-      "path": "/site",
-      "port": 3000,
+      "path": "/api",
       "protected": false
     }
-  ],
-  "channels": {}
+  ]
 }
