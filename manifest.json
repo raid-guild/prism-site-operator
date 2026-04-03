@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agents.pinata.cloud/schemas/manifest.v1.json",
+  "version": 1,
+  "agent": {
+    "name": "Prism",
+    "description": "website admin",
+    "vibe": null,
+    "emoji": "🤖"
+  },
+  "secrets": [
+    {
+      "name": "OPENAI_OAUTH_TOKEN"
+    }
+  ]
+}
