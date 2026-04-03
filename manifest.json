@@ -9,6 +9,9 @@
   },
   "secrets": [
     {
+      "name": "HOOK_API_KEY"
+    },
+    {
       "name": "OPENAI_OAUTH_TOKEN"
     }
   ]
