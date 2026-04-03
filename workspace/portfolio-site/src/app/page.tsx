@@ -4,6 +4,7 @@ import { ArrowRight, ExternalLink, Mail, MapPin, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ContactForm } from "@/components/contact-form";
+import { ProjectImageLightbox } from "@/components/project-image-lightbox";
 import { Separator } from "@/components/ui/separator";
 
 type PortfolioLink = {
@@ -393,7 +394,14 @@ function ClassicTemplate({ config }: { config: PortfolioConfig }) {
             </div>
             <div className="grid gap-6 md:grid-cols-3">
               {config.projects.map((project) => (
-                <Card key={project.name} className="border-border/70">
+                <Card key={project.name} className="overflow-hidden border-border/70">
+                  {project.image ? (
+                    <ProjectImageLightbox
+                      src={project.image}
+                      alt={project.name}
+                      className="h-48 w-full rounded-none border-0 border-b"
+                    />
+                  ) : null}
                   <CardHeader>
                     <CardTitle className="text-xl">{project.name}</CardTitle>
                   </CardHeader>
@@ -563,6 +571,13 @@ function EditorialTemplate({ config }: { config: PortfolioConfig }) {
                 <Card key={project.name} className="border-border/70 bg-white/80">
                   <CardContent className="grid gap-4 p-6 md:grid-cols-[0.7fr_1.3fr] md:items-start">
                     <div className="space-y-3">
+                      {project.image ? (
+                        <ProjectImageLightbox
+                          src={project.image}
+                          alt={project.name}
+                          className="h-48 w-full"
+                        />
+                      ) : null}
                       <h3 className="text-xl font-semibold">{project.name}</h3>
                       {project.tags.length ? (
                         <div className="flex flex-wrap gap-2">
