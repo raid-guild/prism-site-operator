@@ -56,7 +56,7 @@ function formatDate(value: string) {
 function authHeaders(token: string) {
   return {
     "Content-Type": "application/json",
-    Authorization: `Bearer ${token}`,
+    "x-admin-token": token,
   };
 }
 
