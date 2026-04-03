@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ArrowRight, ExternalLink, Mail, MapPin, Sparkles } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -277,12 +278,12 @@ export async function generateMetadata(): Promise<Metadata> {
 function AdminActions() {
   return (
     <div className="flex items-center gap-2">
-      <a
+      <Link
         href="/admin"
         className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg border border-border bg-background px-2.5 text-sm font-medium transition-all hover:bg-muted"
       >
         Admin
-      </a>
+      </Link>
       <a
         href="#contact"
         className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg border border-border bg-background px-2.5 text-sm font-medium transition-all hover:bg-muted"

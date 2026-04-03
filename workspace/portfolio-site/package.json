@@ -4,8 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:site": "SITE_BASE_PATH=/site next dev --hostname 0.0.0.0 --port 3000",
     "build": "next build",
+    "build:site": "SITE_BASE_PATH=/site next build",
     "start": "next start",
+    "start:site": "SITE_BASE_PATH=/site next start --hostname 0.0.0.0 --port 3000",
     "lint": "eslint"
   },
   "dependencies": {

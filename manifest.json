@@ -51,8 +51,8 @@
     }
   ],
   "scripts": {
-    "build": "chmod +x workspace/scripts/template-build.sh workspace/scripts/template-start.sh && ./workspace/scripts/template-build.sh",
-    "start": "./workspace/scripts/template-start.sh"
+    "build": "chmod +x workspace/scripts/template-build.sh workspace/scripts/template-start.sh workspace/scripts/template-start-site.sh workspace/scripts/template-start-all.sh && ./workspace/scripts/template-build.sh",
+    "start": "./workspace/scripts/template-start-all.sh"
   },
   "tasks": [
     {
