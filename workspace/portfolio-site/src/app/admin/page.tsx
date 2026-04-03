@@ -441,6 +441,24 @@ export default function AdminPage() {
     setEditingAssetNotes(asset.notes || "");
   }
 
+  function referenceAssetInRequest(asset: AssetItem) {
+    const reference = [
+      "Referenced asset:",
+      `- asset_id: ${asset.id}`,
+      `- label: ${asset.label || asset.original_name}`,
+      `- tags: ${asset.tags || ""}`,
+      `- url: ${asset.public_url}`,
+      asset.notes ? `- notes: ${asset.notes}` : "",
+    ].filter(Boolean).join("\n");
+
+    setTemplateRequestNote((current) => {
+      if (current.includes(`asset_id: ${asset.id}`)) return current;
+      return current.trim() ? `${current.trim()}\n\n${reference}` : reference;
+    });
+    setActiveTab("requests");
+    setFeedback(`Added asset reference for ${asset.label || asset.original_name} to the request draft.`);
+  }
+
   async function saveAssetMetadata(assetId: number) {
     const res = await fetch(`/api/admin/assets/${assetId}`, {
       method: "POST",
@@ -786,6 +804,7 @@ export default function AdminPage() {
                                   {asset.notes ? <p className="mt-1 line-clamp-2 text-sm leading-6 text-neutral-500">{asset.notes}</p> : null}
                                   <p className="mt-2 text-xs text-neutral-400">Use this asset in future change requests by referencing its label/tags.</p>
                                   <div className="mt-3 flex flex-wrap gap-2">
+                                    <Button type="button" onClick={() => referenceAssetInRequest(asset)}>Reference in request</Button>
                                     <Button type="button" variant="outline" onClick={() => startEditingAsset(asset)}>Edit metadata</Button>
                                     <a href={asset.public_url} target="_blank" rel="noreferrer" className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-black/10 bg-white px-3 text-sm font-medium transition hover:bg-neutral-50">Open asset</a>
                                   </div>
