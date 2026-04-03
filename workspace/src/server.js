@@ -11,11 +11,14 @@ import {
   createSubscriber,
   listSubscribers,
   createChangeRequest,
+  createAsset,
   getPortfolioConfig,
   getPortfolioConfigRecord,
+  listAssets,
   listChangeRequestComments,
   listChangeRequests,
   savePortfolioConfig,
+  updateAsset,
   updateChangeRequestState,
 } from './db.js';
 
@@ -236,6 +239,49 @@ app.post('/api/admin/portfolio-config', requireAdmin, (req, res) => {
 
   savePortfolioConfig(config);
   return res.json({ ok: true, config: getPortfolioConfig() });
+});
+
+app.get('/api/admin/assets', requireAdmin, (_req, res) => {
+  return res.json({ ok: true, assets: listAssets() });
+});
+
+app.post('/api/admin/assets/upload', requireAdmin, upload.single('file'), (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: 'file is required' });
+  }
+
+  const assetUrl = `/uploads/${req.file.filename}`;
+  const result = createAsset({
+    filename: req.file.filename,
+    originalName: req.file.originalname,
+    mimeType: req.file.mimetype,
+    sizeBytes: req.file.size,
+    publicUrl: assetUrl,
+    label: req.body?.label,
+    tags: req.body?.tags,
+    notes: req.body?.notes,
+  });
+
+  return res.json({
+    ok: true,
+    assetId: result.lastInsertRowid,
+    publicUrl: assetUrl,
+  });
+});
+
+app.post('/api/admin/assets/:id', requireAdmin, (req, res) => {
+  const assetId = Number(req.params.id);
+  if (!Number.isInteger(assetId) || assetId <= 0) {
+    return res.status(400).json({ error: 'Invalid asset id' });
+  }
+
+  updateAsset(assetId, {
+    label: req.body?.label,
+    tags: req.body?.tags,
+    notes: req.body?.notes,
+  });
+
+  return res.json({ ok: true });
 });
 
 app.post('/api/ai/change-request-draft', async (req, res) => {

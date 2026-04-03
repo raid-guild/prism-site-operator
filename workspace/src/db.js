@@ -229,6 +229,19 @@ export function initDb() {
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (request_id) REFERENCES change_requests(id) ON DELETE CASCADE
     );
+
+    CREATE TABLE IF NOT EXISTS assets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      filename TEXT NOT NULL,
+      original_name TEXT NOT NULL,
+      mime_type TEXT,
+      size_bytes INTEGER,
+      public_url TEXT NOT NULL,
+      label TEXT,
+      tags TEXT,
+      notes TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
   `);
 
   const changeRequestColumns = db.prepare(`PRAGMA table_info(change_requests)`).all();
@@ -414,6 +427,38 @@ export function updateChangeRequestState(requestId, state) {
     SET state = ?
     WHERE id = ?
   `).run(state, requestId);
+}
+
+export function createAsset({ filename, originalName, mimeType, sizeBytes, publicUrl, label, tags, notes }) {
+  return db.prepare(`
+    INSERT INTO assets (filename, original_name, mime_type, size_bytes, public_url, label, tags, notes)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    filename,
+    originalName,
+    mimeType || null,
+    typeof sizeBytes === 'number' ? sizeBytes : null,
+    publicUrl,
+    label || null,
+    tags || null,
+    notes || null,
+  );
+}
+
+export function listAssets() {
+  return db.prepare(`
+    SELECT *
+    FROM assets
+    ORDER BY id DESC
+  `).all();
+}
+
+export function updateAsset(assetId, { label, tags, notes }) {
+  return db.prepare(`
+    UPDATE assets
+    SET label = ?, tags = ?, notes = ?
+    WHERE id = ?
+  `).run(label || null, tags || null, notes || null, assetId);
 }
 
 export { defaultPortfolioConfig };

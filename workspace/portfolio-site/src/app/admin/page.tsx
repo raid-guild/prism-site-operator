@@ -46,6 +46,19 @@ type InquiryItem = {
   created_at: string;
 };
 
+type AssetItem = {
+  id: number;
+  filename: string;
+  original_name: string;
+  mime_type: string | null;
+  size_bytes: number | null;
+  public_url: string;
+  label: string | null;
+  tags: string | null;
+  notes: string | null;
+  created_at: string;
+};
+
 const TOKEN_KEY = "portfolio-admin-token";
 
 function formatDate(value: string) {
@@ -80,6 +93,7 @@ export default function AdminPage() {
   const [loginOk, setLoginOk] = useState("");
   const [requests, setRequests] = useState<RequestItem[]>([]);
   const [inquiries, setInquiries] = useState<InquiryItem[]>([]);
+  const [assets, setAssets] = useState<AssetItem[]>([]);
   const [currentTemplate, setCurrentTemplate] = useState("unknown");
   const [selectedTemplate, setSelectedTemplate] = useState("classic");
   const [templateRequestNote, setTemplateRequestNote] = useState("");
@@ -91,11 +105,15 @@ export default function AdminPage() {
   const [commentBody, setCommentBody] = useState("");
   const [configText, setConfigText] = useState("");
   const [showAdvancedConfig, setShowAdvancedConfig] = useState(false);
-  const [activeTab, setActiveTab] = useState<"requests" | "inquiries">("requests");
+  const [activeTab, setActiveTab] = useState<"requests" | "inquiries" | "assets">("requests");
   const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "opened" | "closed">("all");
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [assetLabel, setAssetLabel] = useState("");
+  const [assetTags, setAssetTags] = useState("");
+  const [assetNotes, setAssetNotes] = useState("");
+  const [assetFile, setAssetFile] = useState<File | null>(null);
 
   const loadCurrentTemplate = useCallback(async () => {
     const res = await fetch("/api/portfolio-config");
@@ -136,12 +154,27 @@ export default function AdminPage() {
     setInquiries(data.inquiries || []);
   }, [token]);
 
+  const loadAssets = useCallback(async () => {
+    if (!token) throw new Error("Unauthorized");
+
+    const res = await fetch("/api/admin/assets", {
+      headers: { "x-admin-token": token },
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || "Failed to load assets");
+    }
+
+    setAssets(data.assets || []);
+  }, [token]);
+
   const loadAdminData = useCallback(async () => {
     setLoading(true);
     setFeedback("");
 
     try {
-      await Promise.all([loadCurrentTemplate(), loadRequests(), loadInquiries()]);
+      await Promise.all([loadCurrentTemplate(), loadRequests(), loadInquiries(), loadAssets()]);
       setIsAuthenticated(true);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Failed to load admin data";
@@ -152,7 +185,7 @@ export default function AdminPage() {
     } finally {
       setLoading(false);
     }
-  }, [loadCurrentTemplate, loadInquiries, loadRequests]);
+  }, [loadAssets, loadCurrentTemplate, loadInquiries, loadRequests]);
 
   const loadRequestDetail = useCallback(async (requestId: number) => {
     if (!token) throw new Error("Unauthorized");
@@ -363,6 +396,40 @@ export default function AdminPage() {
     }
   }
 
+  async function uploadAsset() {
+    if (!assetFile) {
+      setFeedback("Choose a file to upload.");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", assetFile);
+    formData.append("label", assetLabel);
+    formData.append("tags", assetTags);
+    formData.append("notes", assetNotes);
+
+    const res = await fetch("/api/admin/assets/upload", {
+      method: "POST",
+      headers: { "x-admin-token": token },
+      body: formData,
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      setFeedback(data.error || "Asset upload failed");
+      return;
+    }
+
+    setAssetFile(null);
+    setAssetLabel("");
+    setAssetTags("");
+    setAssetNotes("");
+    const input = document.getElementById("asset-file-input") as HTMLInputElement | null;
+    if (input) input.value = "";
+    setFeedback("Asset uploaded.");
+    await loadAssets();
+  }
+
   return (
     <main className="min-h-screen bg-[linear-gradient(180deg,#f5f2eb_0%,#faf9f6_35%,#ffffff_100%)]">
       <section className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-6 py-8 md:px-10 lg:px-12">
@@ -479,6 +546,13 @@ export default function AdminPage() {
                     >
                       Inquiries
                     </Button>
+                    <Button
+                      type="button"
+                      variant={activeTab === "assets" ? "default" : "outline"}
+                      onClick={() => setActiveTab("assets")}
+                    >
+                      Assets
+                    </Button>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {activeTab === "requests"
@@ -501,7 +575,7 @@ export default function AdminPage() {
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     className="pl-9"
-                    placeholder={activeTab === "requests" ? "Filter requests..." : "Filter inquiries..."}
+                    placeholder={activeTab === "requests" ? "Filter requests..." : activeTab === "inquiries" ? "Filter inquiries..." : "Filter assets by label, tags, notes..."}
                   />
                 </div>
               </CardHeader>
@@ -514,10 +588,16 @@ export default function AdminPage() {
                       <span>Status</span>
                       <span />
                     </div>
-                  ) : (
+                  ) : activeTab === "inquiries" ? (
                     <div className="hidden grid-cols-[minmax(0,1.4fr)_220px] gap-4 border-b border-black/10 bg-neutral-50 px-5 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-neutral-500 md:grid">
                       <span>Inquiry</span>
                       <span>Submitted</span>
+                    </div>
+                  ) : (
+                    <div className="hidden grid-cols-[120px_minmax(0,1fr)_180px] gap-4 border-b border-black/10 bg-neutral-50 px-5 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-neutral-500 md:grid">
+                      <span>Preview</span>
+                      <span>Asset</span>
+                      <span>Added</span>
                     </div>
                   )}
 
@@ -601,7 +681,7 @@ export default function AdminPage() {
                           </div>
                         ))}
                       </>
-                    ) : (
+                    ) : activeTab === "inquiries" ? (
                       <>
                         {!filteredInquiries.length && !loading ? (
                           <div className="px-5 py-6 text-sm text-neutral-600">No inquiries match the current filter.</div>
@@ -625,6 +705,44 @@ export default function AdminPage() {
                             </div>
                             <div className="text-sm text-neutral-500">{formatDate(inquiry.created_at)}</div>
                           </button>
+                        ))}
+                      </>
+                    ) : (
+                      <>
+                        <div className="border-b border-black/10 bg-neutral-50/50 px-5 py-5">
+                          <div className="grid gap-3 md:grid-cols-[1fr_1fr]">
+                            <Input value={assetLabel} onChange={(event) => setAssetLabel(event.target.value)} placeholder="Asset label" />
+                            <Input value={assetTags} onChange={(event) => setAssetTags(event.target.value)} placeholder="Tags (comma separated)" />
+                          </div>
+                          <Textarea value={assetNotes} onChange={(event) => setAssetNotes(event.target.value)} className="mt-3 min-h-24" placeholder="Notes, usage ideas, request context, alt text, etc." />
+                          <div className="mt-3 flex flex-wrap items-center gap-3">
+                            <Input id="asset-file-input" type="file" onChange={(event) => setAssetFile(event.target.files?.[0] || null)} className="max-w-sm" />
+                            <Button type="button" onClick={uploadAsset}>Upload asset</Button>
+                          </div>
+                        </div>
+                        {!assets.filter((asset) => {
+                          const haystack = [asset.label || '', asset.tags || '', asset.notes || '', asset.original_name || ''].join(' ').toLowerCase();
+                          return query.trim() ? haystack.includes(query.trim().toLowerCase()) : true;
+                        }).length && !loading ? (
+                          <div className="px-5 py-6 text-sm text-neutral-600">No assets match the current filter.</div>
+                        ) : null}
+                        {assets.filter((asset) => {
+                          const haystack = [asset.label || '', asset.tags || '', asset.notes || '', asset.original_name || ''].join(' ').toLowerCase();
+                          return query.trim() ? haystack.includes(query.trim().toLowerCase()) : true;
+                        }).map((asset) => (
+                          <div key={asset.id} className="grid gap-4 px-5 py-4 md:grid-cols-[120px_minmax(0,1fr)_180px] md:items-center">
+                            <div className="overflow-hidden rounded-xl border border-black/10 bg-white">
+                              <img src={asset.public_url} alt={asset.label || asset.original_name} className="h-24 w-full object-cover" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="truncate font-medium text-neutral-950">{asset.label || asset.original_name}</p>
+                              <p className="mt-1 text-sm text-neutral-500">{asset.original_name}</p>
+                              <p className="mt-2 text-sm leading-6 text-neutral-600">{asset.tags || 'No tags'}</p>
+                              {asset.notes ? <p className="mt-1 line-clamp-2 text-sm leading-6 text-neutral-500">{asset.notes}</p> : null}
+                              <p className="mt-2 text-xs text-neutral-400">Use this asset in future change requests by referencing its label/tags.</p>
+                            </div>
+                            <div className="text-sm text-neutral-500">{formatDate(asset.created_at)}</div>
+                          </div>
                         ))}
                       </>
                     )}
