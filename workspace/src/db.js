@@ -11,6 +11,9 @@ db.pragma('journal_mode = WAL');
 
 const defaultPortfolioConfig = {
   templateId: 'classic',
+  theme: {
+    paletteId: 'paper_ink',
+  },
   seo: {
     title: 'Deke — Personal Portfolio',
     description: 'Simple personal portfolio starter built with Next.js and a lightweight admin workflow.',
@@ -36,6 +39,12 @@ const defaultPortfolioConfig = {
       url: '',
       alt: '',
     },
+    metrics: [
+      { label: 'Years experience', value: '8' },
+      { label: 'Satisfaction', value: '100%' },
+      { label: 'Projects done', value: '48' },
+    ],
+    clients: ['North Studio', 'Culver Guild', 'Serenity Hotel', 'Archive Collective'],
   },
   profile: {
     name: 'Deke',
@@ -46,6 +55,8 @@ const defaultPortfolioConfig = {
       url: '',
       alt: '',
     },
+    bio: 'I help founders and small teams turn loose positioning into sharper websites with stronger hierarchy, cleaner structure, and content that feels more intentional.',
+    contactLines: ['Remote', 'Denver, Colorado', 'hello@example.com', '+1 (555) 555-0184'],
     socialLinks: [
       { label: 'Email', href: 'mailto:hello@example.com' },
       { label: 'GitHub', href: 'https://github.com/' },
@@ -117,6 +128,7 @@ function parsePortfolioConfig(configJson) {
     if (!parsed || typeof parsed !== 'object') return defaultPortfolioConfig;
 
     const seo = parsed.seo && typeof parsed.seo === 'object' ? parsed.seo : {};
+    const theme = parsed.theme && typeof parsed.theme === 'object' ? parsed.theme : {};
     const hero = parsed.hero && typeof parsed.hero === 'object' ? parsed.hero : {};
     const primaryCta = hero.primaryCta && typeof hero.primaryCta === 'object' ? hero.primaryCta : {};
     const secondaryCta = hero.secondaryCta && typeof hero.secondaryCta === 'object' ? hero.secondaryCta : {};
@@ -126,6 +138,10 @@ function parsePortfolioConfig(configJson) {
 
     return {
       templateId: typeof parsed.templateId === 'string' ? parsed.templateId : defaultPortfolioConfig.templateId,
+      theme: {
+        paletteId:
+          typeof theme.paletteId === 'string' ? theme.paletteId : defaultPortfolioConfig.theme.paletteId,
+      },
       seo: {
         title: typeof seo.title === 'string' ? seo.title : defaultPortfolioConfig.seo.title,
         description:
@@ -137,6 +153,18 @@ function parsePortfolioConfig(configJson) {
         title: typeof hero.title === 'string' ? hero.title : defaultPortfolioConfig.hero.title,
         subtitle: typeof hero.subtitle === 'string' ? hero.subtitle : defaultPortfolioConfig.hero.subtitle,
         image: normalizeImageAsset(hero.image, defaultPortfolioConfig.hero.image),
+        metrics: Array.isArray(hero.metrics) && hero.metrics.length
+          ? hero.metrics
+              .filter((metric) => metric && typeof metric === 'object')
+              .map((metric) => ({
+                label: typeof metric.label === 'string' ? metric.label : '',
+                value: typeof metric.value === 'string' ? metric.value : '',
+              }))
+              .filter((metric) => metric.label && metric.value)
+          : defaultPortfolioConfig.hero.metrics,
+        clients: Array.isArray(hero.clients) && hero.clients.length
+          ? hero.clients.filter((client) => typeof client === 'string')
+          : defaultPortfolioConfig.hero.clients,
         primaryCta: {
           label:
             typeof primaryCta.label === 'string'
@@ -165,6 +193,10 @@ function parsePortfolioConfig(configJson) {
           typeof profile.location === 'string' ? profile.location : defaultPortfolioConfig.profile.location,
         email: typeof profile.email === 'string' ? profile.email : defaultPortfolioConfig.profile.email,
         avatar: normalizeImageAsset(profile.avatar, defaultPortfolioConfig.profile.avatar),
+        bio: typeof profile.bio === 'string' ? profile.bio : defaultPortfolioConfig.profile.bio,
+        contactLines: Array.isArray(profile.contactLines) && profile.contactLines.length
+          ? profile.contactLines.filter((line) => typeof line === 'string')
+          : defaultPortfolioConfig.profile.contactLines,
         socialLinks: Array.isArray(profile.socialLinks) && profile.socialLinks.length
           ? profile.socialLinks
               .filter((link) => link && typeof link === 'object')

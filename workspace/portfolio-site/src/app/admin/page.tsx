@@ -41,6 +41,7 @@ type ImageSlot = {
 
 type PortfolioConfig = {
   templateId?: string;
+  theme?: { paletteId?: string };
   hero?: { image?: ImageSlot };
   profile?: { avatar?: ImageSlot };
   about?: { image?: ImageSlot };
@@ -68,6 +69,73 @@ type AssetItem = {
 };
 
 const TOKEN_KEY = "portfolio-admin-token";
+
+const templateOptions = [
+  {
+    id: "classic",
+    label: "Classic",
+    description: "Balanced hero and card-based sections for a straightforward portfolio.",
+  },
+  {
+    id: "editorial",
+    label: "Editorial",
+    description: "More presentation-driven with stronger hierarchy and longer-form storytelling.",
+  },
+  {
+    id: "portrait_showcase",
+    label: "Portrait showcase",
+    description: "Editorial portrait hero with side rails, metrics, and a stronger personal-brand feel.",
+  },
+  {
+    id: "editorial_grid",
+    label: "Editorial grid",
+    description: "Image-heavy case-study layout with modular project cards and a sharper editorial rhythm.",
+  },
+  {
+    id: "cinematic_residence",
+    label: "Cinematic residence",
+    description: "Large hero media, restrained luxury pacing, and a reveal-led headline for a more atmospheric presentation.",
+  },
+  {
+    id: "service_studio",
+    label: "Service studio",
+    description: "Business-forward layout with stronger services, trust signals, and clear contact conversion.",
+  },
+] as const;
+
+const paletteOptions = [
+  {
+    id: "paper_ink",
+    label: "Paper ink",
+    description: "Warm editorial neutrals with dark ink contrast for a polished portfolio feel.",
+    swatches: ["#f5f2eb", "#faf9f6", "#ffffff", "#111111"],
+  },
+  {
+    id: "charcoal_editorial",
+    label: "Charcoal editorial",
+    description: "Dark gallery-style contrast that makes project imagery and typography feel more dramatic.",
+    swatches: ["#121212", "#1f1f1f", "#f2f0ea", "#7a7a7a"],
+  },
+  {
+    id: "sage_studio",
+    label: "Sage studio",
+    description: "Soft green-gray surfaces for a quieter, more crafted studio presentation.",
+    swatches: ["#edf2ee", "#ffffff", "#27362d", "#cfd9d0"],
+  },
+  {
+    id: "sand_mono",
+    label: "Sand mono",
+    description: "Muted paper and sand tones for a softer monochrome direction without going flat.",
+    swatches: ["#f3ede2", "#fbf8f1", "#3d3125", "#dfd3bf"],
+  },
+] as const;
+
+function formatSelectionLabel(value: string) {
+  return value
+    .split("_")
+    .map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1))
+    .join(" ");
+}
 
 function formatDate(value: string) {
   const date = new Date(value.replace(" ", "T") + "Z");
@@ -103,7 +171,9 @@ export default function AdminPage() {
   const [inquiries, setInquiries] = useState<InquiryItem[]>([]);
   const [assets, setAssets] = useState<AssetItem[]>([]);
   const [currentTemplate, setCurrentTemplate] = useState("unknown");
+  const [currentPalette, setCurrentPalette] = useState("paper_ink");
   const [selectedTemplate, setSelectedTemplate] = useState("classic");
+  const [selectedPalette, setSelectedPalette] = useState("paper_ink");
   const [templateRequestNote, setTemplateRequestNote] = useState("");
   const [activeMenuId, setActiveMenuId] = useState<number | null>(null);
   const [menuPosition, setMenuPosition] = useState<{ top: number; left: number } | null>(null);
@@ -131,8 +201,11 @@ export default function AdminPage() {
     const res = await fetch("/api/portfolio-config");
     const data = (await res.json()) as { config?: PortfolioConfig };
     const templateId = data.config?.templateId || "classic";
+    const paletteId = data.config?.theme?.paletteId || "paper_ink";
     setCurrentTemplate(templateId);
+    setCurrentPalette(paletteId);
     setSelectedTemplate((current) => current || templateId);
+    setSelectedPalette((current) => current || paletteId);
     setConfigText(JSON.stringify(data.config || {}, null, 2));
   }, []);
 
@@ -343,11 +416,19 @@ export default function AdminPage() {
   }
 
   function prefillTemplateRequest(templateId: string) {
-    const prettyTemplate = templateId.charAt(0).toUpperCase() + templateId.slice(1);
+    const prettyTemplate = formatSelectionLabel(templateId);
     const suggested = `Template direction: ${prettyTemplate}\n\nWhat should change:\n- \n\nWhat should stay the same:\n- `;
     setSelectedTemplate(templateId);
     setTemplateRequestNote((current) => current.trim() ? current : suggested);
     setFeedback(`${prettyTemplate} template idea added to the request draft.`);
+  }
+
+  function prefillPaletteRequest(paletteId: string) {
+    const prettyPalette = formatSelectionLabel(paletteId);
+    const suggested = `Palette direction: ${prettyPalette}\n\nVisual intent:\n- \n\nWhat should stay the same:\n- `;
+    setSelectedPalette(paletteId);
+    setTemplateRequestNote((current) => current.trim() ? `${current.trim()}\n\n${suggested}` : suggested);
+    setFeedback(`${prettyPalette} palette idea added to the request draft.`);
   }
 
   async function createGeneralChangeRequest() {
@@ -357,10 +438,14 @@ export default function AdminPage() {
       return;
     }
 
-    const prettyTemplate = selectedTemplate.charAt(0).toUpperCase() + selectedTemplate.slice(1);
+    const prettyTemplate = formatSelectionLabel(selectedTemplate);
+    const prettyPalette = formatSelectionLabel(selectedPalette);
     const mentionsTemplate = note.toLowerCase().includes("template");
+    const mentionsPalette = note.toLowerCase().includes("palette");
     const title = mentionsTemplate
       ? `Review ${prettyTemplate} template direction`
+      : mentionsPalette
+        ? `Review ${prettyPalette} palette direction`
       : "Portfolio content or design change request";
 
     const res = await fetch("/api/admin/change-requests", {
@@ -538,7 +623,9 @@ export default function AdminPage() {
             </p>
           </div>
           <div className="rounded-2xl border border-black/10 bg-neutral-950 px-4 py-3 text-sm text-white">
-            Current template: <span className="font-semibold capitalize">{currentTemplate}</span>
+            Current template: <span className="font-semibold">{formatSelectionLabel(currentTemplate)}</span>
+            <br />
+            Current palette: <span className="font-semibold">{formatSelectionLabel(currentPalette)}</span>
           </div>
         </header>
 
@@ -567,42 +654,81 @@ export default function AdminPage() {
                 <CardTitle>Quick actions</CardTitle>
               </CardHeader>
               <CardContent className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-                <div className="grid gap-3 md:grid-cols-2">
-                  {[
-                    {
-                      id: "classic",
-                      label: "Classic",
-                      description: "Balanced hero and card-based sections for a straightforward portfolio.",
-                    },
-                    {
-                      id: "editorial",
-                      label: "Editorial",
-                      description: "More presentation-driven with stronger hierarchy and longer-form storytelling.",
-                    },
-                  ].map((template) => (
-                    <button
-                      key={template.id}
-                      type="button"
-                      onClick={() => prefillTemplateRequest(template.id)}
-                      className={`rounded-2xl border p-4 text-left transition ${
-                        selectedTemplate === template.id
-                          ? "border-neutral-950 bg-neutral-950 text-white"
-                          : "border-black/10 bg-neutral-50 text-neutral-900 hover:bg-neutral-100"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="font-medium">{template.label}</span>
-                        {currentTemplate === template.id ? (
-                          <span className="rounded-full border border-emerald-500/30 px-2 py-1 text-[10px] uppercase tracking-[0.2em] text-emerald-600">
-                            current
-                          </span>
-                        ) : null}
-                      </div>
-                      <p className={`mt-2 text-sm leading-6 ${selectedTemplate === template.id ? "text-neutral-200" : "text-neutral-600"}`}>
-                        {template.description}
-                      </p>
-                    </button>
-                  ))}
+                <div className="space-y-5">
+                  <div>
+                    <p className="text-sm font-medium text-neutral-900">Templates</p>
+                    <p className="mt-1 text-sm leading-6 text-neutral-600">
+                      Choose a layout direction and create a tracked request instead of changing the site directly.
+                    </p>
+                    <div className="mt-3 grid gap-3 md:grid-cols-2">
+                      {templateOptions.map((template) => (
+                        <button
+                          key={template.id}
+                          type="button"
+                          onClick={() => prefillTemplateRequest(template.id)}
+                          className={`rounded-2xl border p-4 text-left transition ${
+                            selectedTemplate === template.id
+                              ? "border-neutral-950 bg-neutral-950 text-white"
+                              : "border-black/10 bg-neutral-50 text-neutral-900 hover:bg-neutral-100"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="font-medium">{template.label}</span>
+                            {currentTemplate === template.id ? (
+                              <span className="rounded-full border border-emerald-500/30 px-2 py-1 text-[10px] uppercase tracking-[0.2em] text-emerald-600">
+                                current
+                              </span>
+                            ) : null}
+                          </div>
+                          <p className={`mt-2 text-sm leading-6 ${selectedTemplate === template.id ? "text-neutral-200" : "text-neutral-600"}`}>
+                            {template.description}
+                          </p>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="text-sm font-medium text-neutral-900">Palettes</p>
+                    <p className="mt-1 text-sm leading-6 text-neutral-600">
+                      Use curated color systems so a palette change stays legible for the agent and predictable for the site.
+                    </p>
+                    <div className="mt-3 grid gap-3 md:grid-cols-2">
+                      {paletteOptions.map((palette) => (
+                        <button
+                          key={palette.id}
+                          type="button"
+                          onClick={() => prefillPaletteRequest(palette.id)}
+                          className={`rounded-2xl border p-4 text-left transition ${
+                            selectedPalette === palette.id
+                              ? "border-neutral-950 bg-neutral-950 text-white"
+                              : "border-black/10 bg-neutral-50 text-neutral-900 hover:bg-neutral-100"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="font-medium">{palette.label}</span>
+                            {currentPalette === palette.id ? (
+                              <span className="rounded-full border border-emerald-500/30 px-2 py-1 text-[10px] uppercase tracking-[0.2em] text-emerald-600">
+                                current
+                              </span>
+                            ) : null}
+                          </div>
+                          <div className="mt-3 flex gap-2">
+                            {palette.swatches.map((swatch) => (
+                              <span
+                                key={`${palette.id}-${swatch}`}
+                                className="h-4 w-4 rounded-full border border-black/10"
+                                style={{ backgroundColor: swatch }}
+                              />
+                            ))}
+                          </div>
+                          <p className={`mt-3 text-sm leading-6 ${selectedPalette === palette.id ? "text-neutral-200" : "text-neutral-600"}`}>
+                            {palette.description}
+                          </p>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
 
                 <div className="rounded-2xl border border-black/10 bg-neutral-50 p-4">
