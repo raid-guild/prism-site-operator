@@ -3,13 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Admin</title>
+    <title>Change Request Board</title>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
     <main class="wrap stack">
       <section class="card stack">
-        <h1>Admin</h1>
+        <div class="row">
+          <div>
+            <p class="eyebrow">Site Admin</p>
+            <h1 class="page-title">Change Request Board</h1>
+          </div>
+          <a href="/" class="button-link">View site</a>
+        </div>
         <form id="login-form" class="stack narrow">
           <input name="password" type="password" placeholder="Admin password" required />
           <button type="submit">Login</button>
@@ -18,21 +24,137 @@
       </section>
 
       <section class="card stack">
-        <h2>Update content</h2>
-        <form id="content-form" class="stack narrow">
-          <input name="key" placeholder="hero_title" required />
-          <textarea name="value" placeholder="New content value" required></textarea>
-          <button type="submit">Save content</button>
+        <div class="row">
+          <div>
+            <p class="eyebrow">Quick Actions</p>
+            <h2 class="page-title">Template Requests</h2>
+          </div>
+          <span id="current-template" class="state-pill">unknown</span>
+        </div>
+        <p class="muted">Use this to create a tracked template-change request instead of directly switching the site.</p>
+        <form id="template-request-form" class="stack">
+          <div id="template-options" class="template-options">
+            <button class="template-card active" data-template-id="classic" type="button">
+              <div class="row">
+                <strong>Classic</strong>
+                <span class="mini-pill">template</span>
+              </div>
+              <p class="muted">Balanced hero and card-based sections for a straightforward personal portfolio.</p>
+              <div class="filter-row">
+                <span class="template-trait">clean</span>
+                <span class="template-trait">familiar</span>
+                <span class="template-trait">service-focused</span>
+              </div>
+            </button>
+
+            <button class="template-card" data-template-id="editorial" type="button">
+              <div class="row">
+                <strong>Editorial</strong>
+                <span class="mini-pill">template</span>
+              </div>
+              <p class="muted">More presentation-driven with stronger hierarchy and longer-form storytelling.</p>
+              <div class="filter-row">
+                <span class="template-trait">narrative</span>
+                <span class="template-trait">structured</span>
+                <span class="template-trait">showcase-heavy</span>
+              </div>
+            </button>
+          </div>
+          <textarea
+            id="template-request-note"
+            rows="4"
+            placeholder="Optional note for the agent, like what you want to preserve or change."
+          ></textarea>
+          <button type="submit">Create template change request</button>
         </form>
-        <p id="content-status" class="muted"></p>
+        <p id="template-request-status" class="muted"></p>
       </section>
 
-      <section class="card stack">
-        <div class="row">
-          <h2>Overview</h2>
-          <button id="refresh-btn" type="button">Refresh</button>
-        </div>
-        <pre id="overview">Log in, then refresh.</pre>
+      <section class="board">
+        <aside class="card stack board-sidebar">
+          <div class="row">
+            <h2>Requests</h2>
+            <button id="refresh-btn" type="button">Refresh</button>
+          </div>
+
+          <div class="filter-row">
+            <button class="filter-btn active" data-state-filter="all" type="button">All</button>
+            <button class="filter-btn" data-state-filter="pending" type="button">Pending</button>
+            <button class="filter-btn" data-state-filter="opened" type="button">Opened</button>
+            <button class="filter-btn" data-state-filter="closed" type="button">Closed</button>
+          </div>
+
+          <div id="request-list" class="request-list">
+            <p class="muted">Log in to load requests.</p>
+          </div>
+        </aside>
+
+        <section class="card stack board-detail">
+          <div id="request-empty" class="stack">
+            <h2>No request selected</h2>
+            <p class="muted">Choose a request from the left to review comments and update its state.</p>
+          </div>
+
+          <div id="request-detail" class="stack hidden">
+            <div class="row">
+              <div>
+                <p id="request-meta" class="eyebrow"></p>
+                <h2 id="request-title"></h2>
+              </div>
+              <span id="request-state" class="state-pill"></span>
+            </div>
+
+            <div class="detail-grid">
+              <div class="stack">
+                <span class="muted">Requester</span>
+                <strong id="request-email">Unknown</strong>
+              </div>
+              <div class="stack">
+                <span class="muted">Type</span>
+                <strong id="request-type"></strong>
+              </div>
+            </div>
+
+            <div class="stack">
+              <span class="muted">Original request</span>
+              <pre id="request-message"></pre>
+            </div>
+
+            <div class="stack">
+              <span class="muted">Image</span>
+              <a id="request-image" target="_blank" rel="noreferrer"></a>
+            </div>
+
+            <div class="stack">
+              <span class="muted">Workflow state</span>
+              <div class="filter-row">
+                <button class="state-btn" data-next-state="pending" type="button">Mark pending</button>
+                <button class="state-btn" data-next-state="opened" type="button">Mark opened</button>
+                <button class="state-btn" data-next-state="closed" type="button">Mark closed</button>
+              </div>
+              <p id="state-status" class="muted"></p>
+            </div>
+
+            <div class="stack">
+              <div class="row">
+                <h3>Status comments</h3>
+              </div>
+              <div id="comment-list" class="comment-list"></div>
+            </div>
+
+            <form id="comment-form" class="stack">
+              <textarea
+                id="comment-body"
+                name="body"
+                rows="5"
+                placeholder="Add a status update for the agent or operator..."
+                required
+              ></textarea>
+              <button type="submit">Add comment</button>
+              <p id="comment-status" class="muted"></p>
+            </form>
+          </div>
+        </section>
       </section>
     </main>
     <script src="/admin.js"></script>
