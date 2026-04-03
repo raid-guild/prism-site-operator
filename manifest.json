@@ -17,5 +17,12 @@
     {
       "name": "VERCEL_API_KEY"
     }
+  ],
+  "routes": [
+    {
+      "port": 4433,
+      "path": "/api",
+      "protected": false
+    }
   ]
 }
