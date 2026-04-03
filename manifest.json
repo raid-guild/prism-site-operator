@@ -23,6 +23,11 @@
       "port": 4433,
       "path": "/api",
       "protected": false
+    },
+    {
+      "port": 8080,
+      "path": "/site",
+      "protected": false
     }
   ]
 }
