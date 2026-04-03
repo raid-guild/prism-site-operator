@@ -1,5 +1,4 @@
 import express from 'express';
-import cookieParser from 'cookie-parser';
 import fs from 'fs';
 import path from 'path';
 import multer from 'multer';
@@ -12,14 +11,17 @@ import {
   listSubscribers,
   createChangeRequest,
   getPortfolioConfig,
+  getPortfolioConfigRecord,
   listChangeRequestComments,
   listChangeRequests,
+  savePortfolioConfig,
   updateChangeRequestState,
 } from './db.js';
 
 const app = express();
 const port = Number(process.env.PORT || 4433);
 const adminPassword = process.env.ADMIN_PASSWORD || 'changeme';
+const adminToken = process.env.ADMIN_TOKEN || adminPassword;
 
 initDb();
 
@@ -28,14 +30,29 @@ fs.mkdirSync(uploadsDir, { recursive: true });
 
 const upload = multer({ dest: uploadsDir });
 
+app.use((req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-admin-token');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
+  next();
+});
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(cookieParser());
 app.use('/uploads', express.static(uploadsDir));
-app.use(express.static(path.resolve('public')));
+
+function getBearerToken(req) {
+  const auth = req.headers.authorization || '';
+  if (auth.startsWith('Bearer ')) return auth.slice(7).trim();
+  const headerToken = req.headers['x-admin-token'];
+  return typeof headerToken === 'string' ? headerToken.trim() : '';
+}
 
 function requireAdmin(req, res, next) {
-  if (req.cookies.admin_session === adminPassword) return next();
+  if (getBearerToken(req) === adminToken) return next();
   return res.status(401).json({ error: 'Unauthorized' });
 }
 
@@ -75,12 +92,7 @@ app.post('/api/admin/login', (req, res) => {
   if (req.body.password !== adminPassword) {
     return res.status(401).json({ error: 'Invalid password' });
   }
-  res.cookie('admin_session', adminPassword, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: false,
-  });
-  res.json({ ok: true });
+  res.json({ ok: true, token: adminToken });
 });
 
 app.get('/api/admin/overview', requireAdmin, (_req, res) => {
@@ -88,6 +100,7 @@ app.get('/api/admin/overview', requireAdmin, (_req, res) => {
     ok: true,
     subscribers: listSubscribers(),
     changeRequests: listChangeRequests(),
+    portfolioConfig: getPortfolioConfigRecord(),
   });
 });
 
@@ -190,6 +203,16 @@ app.post('/api/admin/change-requests', requireAdmin, (req, res) => {
   return res.json({ ok: true, requestId: result.lastInsertRowid });
 });
 
+app.post('/api/admin/portfolio-config', requireAdmin, (req, res) => {
+  const config = req.body?.config;
+  if (!config || typeof config !== 'object' || Array.isArray(config)) {
+    return res.status(400).json({ error: 'config object is required' });
+  }
+
+  savePortfolioConfig(config);
+  return res.json({ ok: true, config: getPortfolioConfig() });
+});
+
 app.post('/api/ai/change-request-draft', async (req, res) => {
   const apiKey = process.env.VENICE_API_KEY;
   if (!apiKey) {
@@ -226,10 +249,6 @@ app.post('/api/ai/change-request-draft', async (req, res) => {
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
-});
-
-app.get('/admin', (_req, res) => {
-  res.sendFile(path.resolve('public/admin.html'));
 });
 
 app.listen(port, () => {

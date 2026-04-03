@@ -10,18 +10,6 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       {
-        source: "/admin",
-        destination: `${adminAppOrigin}/admin`,
-      },
-      {
-        source: "/admin.js",
-        destination: `${adminAppOrigin}/admin.js`,
-      },
-      {
-        source: "/styles.css",
-        destination: `${adminAppOrigin}/styles.css`,
-      },
-      {
         source: "/api/:path*",
         destination: `${adminAppOrigin}/api/:path*`,
       },
