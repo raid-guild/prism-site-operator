@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { CheckCircle2, Circle, Clock3, MoreHorizontal, Search, XCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,9 +20,38 @@ type RequestItem = {
   comment_count?: number;
 };
 
-type PortfolioConfig = Record<string, unknown>;
+type RequestComment = {
+  id: number;
+  author_type: string;
+  body: string;
+  created_at: string;
+};
+
+type RequestDetail = {
+  request: RequestItem & {
+    image_path?: string | null;
+  };
+  comments: RequestComment[];
+};
+
+type PortfolioConfig = {
+  templateId?: string;
+};
+
+type InquiryItem = {
+  id: number;
+  name: string | null;
+  email: string;
+  notes: string | null;
+  created_at: string;
+};
 
 const TOKEN_KEY = "portfolio-admin-token";
+
+function formatDate(value: string) {
+  const date = new Date(value.replace(" ", "T") + "Z");
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+}
 
 function authHeaders(token: string) {
   return {
@@ -30,112 +60,313 @@ function authHeaders(token: string) {
   };
 }
 
+function stateIcon(state: string) {
+  if (state === "closed") return <CheckCircle2 className="h-4 w-4" />;
+  if (state === "opened") return <Clock3 className="h-4 w-4" />;
+  return <Circle className="h-4 w-4" />;
+}
+
+function stateClasses(state: string) {
+  if (state === "closed") return "border-emerald-500/20 bg-emerald-50 text-emerald-700";
+  if (state === "opened") return "border-blue-500/20 bg-blue-50 text-blue-700";
+  return "border-amber-500/20 bg-amber-50 text-amber-700";
+}
+
 export default function AdminPage() {
-  const [token, setToken] = useState("");
   const [password, setPassword] = useState("");
+  const [token, setToken] = useState("");
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loginError, setLoginError] = useState("");
   const [loginOk, setLoginOk] = useState("");
   const [requests, setRequests] = useState<RequestItem[]>([]);
+  const [inquiries, setInquiries] = useState<InquiryItem[]>([]);
+  const [currentTemplate, setCurrentTemplate] = useState("unknown");
+  const [selectedTemplate, setSelectedTemplate] = useState("classic");
+  const [templateRequestNote, setTemplateRequestNote] = useState("");
+  const [activeMenuId, setActiveMenuId] = useState<number | null>(null);
+  const [menuPosition, setMenuPosition] = useState<{ top: number; left: number } | null>(null);
+  const [selectedRequestId, setSelectedRequestId] = useState<number | null>(null);
+  const [selectedRequest, setSelectedRequest] = useState<RequestDetail | null>(null);
+  const [selectedInquiry, setSelectedInquiry] = useState<InquiryItem | null>(null);
+  const [commentBody, setCommentBody] = useState("");
   const [configText, setConfigText] = useState("");
-  const [saveMessage, setSaveMessage] = useState("");
+  const [showAdvancedConfig, setShowAdvancedConfig] = useState(false);
+  const [activeTab, setActiveTab] = useState<"requests" | "inquiries">("requests");
+  const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "opened" | "closed">("all");
+  const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
+  const [feedback, setFeedback] = useState("");
+
+  const loadCurrentTemplate = useCallback(async () => {
+    const res = await fetch("/api/portfolio-config");
+    const data = (await res.json()) as { config?: PortfolioConfig };
+    const templateId = data.config?.templateId || "classic";
+    setCurrentTemplate(templateId);
+    setSelectedTemplate((current) => current || templateId);
+    setConfigText(JSON.stringify(data.config || {}, null, 2));
+  }, []);
+
+  const loadRequests = useCallback(async () => {
+    if (!token) throw new Error("Unauthorized");
+
+    const res = await fetch("/api/admin/change-requests", {
+      headers: authHeaders(token),
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || "Failed to load requests");
+    }
+
+    setRequests(data.requests || []);
+  }, [token]);
+
+  const loadInquiries = useCallback(async () => {
+    if (!token) throw new Error("Unauthorized");
+
+    const res = await fetch("/api/admin/inquiries", {
+      headers: authHeaders(token),
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || "Failed to load inquiries");
+    }
+
+    setInquiries(data.inquiries || []);
+  }, [token]);
+
+  const loadAdminData = useCallback(async () => {
+    setLoading(true);
+    setFeedback("");
+
+    try {
+      await Promise.all([loadCurrentTemplate(), loadRequests(), loadInquiries()]);
+      setIsAuthenticated(true);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to load admin data";
+      setFeedback(message);
+      if (/unauthorized/i.test(message)) {
+        setIsAuthenticated(false);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [loadCurrentTemplate, loadInquiries, loadRequests]);
+
+  const loadRequestDetail = useCallback(async (requestId: number) => {
+    if (!token) throw new Error("Unauthorized");
+
+    const res = await fetch(`/api/admin/change-requests/${requestId}`, {
+      headers: authHeaders(token),
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || "Failed to load request detail");
+    }
+
+    setSelectedRequestId(requestId);
+    setSelectedRequest(data);
+    setCommentBody("");
+  }, [token]);
 
   useEffect(() => {
     const saved = window.localStorage.getItem(TOKEN_KEY) || "";
-    setToken(saved);
+    if (saved) {
+      setToken(saved);
+      setIsAuthenticated(true);
+    }
   }, []);
+
+  useEffect(() => {
+    if (token) {
+      void loadAdminData();
+    }
+  }, [loadAdminData, token]);
+
+  const filteredRequests = useMemo(() => {
+    return requests.filter((request) => {
+      const matchesState = statusFilter === "all" ? true : request.state === statusFilter;
+      const haystack = [
+        request.title || "",
+        request.email || "",
+        request.latest_comment || "",
+        request.message || "",
+        request.request_type || "",
+      ].join(" ").toLowerCase();
+      const matchesQuery = query.trim() ? haystack.includes(query.trim().toLowerCase()) : true;
+      return matchesState && matchesQuery;
+    });
+  }, [query, requests, statusFilter]);
+
+  const filteredInquiries = useMemo(() => {
+    return inquiries.filter((inquiry) => {
+      const haystack = [
+        inquiry.name || "",
+        inquiry.email || "",
+        inquiry.notes || "",
+      ].join(" ").toLowerCase();
+      return query.trim() ? haystack.includes(query.trim().toLowerCase()) : true;
+    });
+  }, [inquiries, query]);
+
+  useEffect(() => {
+    function closeMenu() {
+      setActiveMenuId(null);
+      setMenuPosition(null);
+    }
+
+    function handleWindowChange() {
+      if (activeMenuId !== null) {
+        closeMenu();
+      }
+    }
+
+    window.addEventListener("resize", handleWindowChange);
+    window.addEventListener("scroll", handleWindowChange, true);
+
+    return () => {
+      window.removeEventListener("resize", handleWindowChange);
+      window.removeEventListener("scroll", handleWindowChange, true);
+    };
+  }, [activeMenuId]);
 
   async function login() {
     setLoginError("");
     setLoginOk("");
+
     const res = await fetch("/api/admin/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ password }),
     });
     const data = await res.json();
+
     if (!res.ok) {
       setLoginError(data.error || "Login failed");
       return;
     }
+
     window.localStorage.setItem(TOKEN_KEY, data.token);
     setToken(data.token);
     setLoginOk("Logged in.");
+    setIsAuthenticated(true);
   }
 
-  async function loadAdminData(currentToken: string) {
-    setLoading(true);
-    try {
-      const [overviewRes, configRes] = await Promise.all([
-        fetch("/api/admin/overview", { headers: authHeaders(currentToken) }),
-        fetch("/api/portfolio-config"),
-      ]);
-      const overviewData = await overviewRes.json();
-      const configData = await configRes.json();
+  async function updateRequestState(requestId: number, state: "pending" | "opened" | "closed") {
+    const res = await fetch(`/api/admin/change-requests/${requestId}/state`, {
+      method: "POST",
+      headers: authHeaders(token),
+      body: JSON.stringify({ state }),
+    });
+    const data = await res.json();
 
-      if (!overviewRes.ok) {
-        throw new Error(overviewData.error || "Failed to load admin overview");
-      }
+    if (!res.ok) {
+      setFeedback(data.error || "State update failed");
+      return;
+    }
 
-      setRequests(overviewData.changeRequests || []);
-      setConfigText(JSON.stringify(configData.config || {}, null, 2));
-    } catch (error) {
-      setLoginError(error instanceof Error ? error.message : "Failed to load admin data");
-    } finally {
-      setLoading(false);
+    setActiveMenuId(null);
+    setFeedback(`Request moved to ${state}.`);
+    await loadAdminData();
+
+    if (selectedRequestId === requestId) {
+      await loadRequestDetail(requestId);
     }
   }
 
-  useEffect(() => {
-    if (token) {
-      void loadAdminData(token);
+  async function addComment() {
+    if (!selectedRequestId || !commentBody.trim()) return;
+
+    const res = await fetch(`/api/admin/change-requests/${selectedRequestId}/comments`, {
+      method: "POST",
+      headers: authHeaders(token),
+      body: JSON.stringify({ body: commentBody.trim(), authorType: "admin" }),
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      setFeedback(data.error || "Comment failed");
+      return;
     }
-  }, [token]);
+
+    setCommentBody("");
+    setFeedback("Comment added.");
+    await loadAdminData();
+    await loadRequestDetail(selectedRequestId);
+  }
+
+  async function createTemplateRequest() {
+    const prettyTemplate = selectedTemplate.charAt(0).toUpperCase() + selectedTemplate.slice(1);
+    const message = [
+      `Requested template change to \`${selectedTemplate}\`.`,
+      templateRequestNote.trim() ? `Notes: ${templateRequestNote.trim()}` : "",
+    ].filter(Boolean).join("\n\n");
+
+    const res = await fetch("/api/admin/change-requests", {
+      method: "POST",
+      headers: authHeaders(token),
+      body: JSON.stringify({
+        requestType: "template_change",
+        title: `Switch portfolio to ${prettyTemplate} template`,
+        message,
+      }),
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      setFeedback(data.error || "Template request failed");
+      return;
+    }
+
+    setTemplateRequestNote("");
+    setFeedback("Template change request created.");
+    await loadAdminData();
+    if (data.requestId) {
+      await loadRequestDetail(data.requestId);
+    }
+  }
 
   async function saveConfig() {
-    setSaveMessage("");
     try {
-      const parsed = JSON.parse(configText) as PortfolioConfig;
+      const parsed = JSON.parse(configText) as Record<string, unknown>;
       const res = await fetch("/api/admin/portfolio-config", {
         method: "POST",
         headers: authHeaders(token),
         body: JSON.stringify({ config: parsed }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to save config");
-      setConfigText(JSON.stringify(data.config || parsed, null, 2));
-      setSaveMessage("Saved portfolio config.");
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to save config");
+      }
+
+      setFeedback("Advanced config saved.");
+      await loadAdminData();
     } catch (error) {
-      setSaveMessage(error instanceof Error ? error.message : "Save failed");
+      setFeedback(error instanceof Error ? error.message : "Save failed");
     }
   }
-
-  async function updateRequestState(id: number, state: string) {
-    const res = await fetch(`/api/admin/change-requests/${id}/state`, {
-      method: "POST",
-      headers: authHeaders(token),
-      body: JSON.stringify({ state }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setSaveMessage(data.error || "State update failed");
-      return;
-    }
-    await loadAdminData(token);
-  }
-
-  const grouped = useMemo(() => requests.slice(0, 20), [requests]);
 
   return (
-    <main className="min-h-screen bg-background">
-      <section className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-6 py-10 md:px-10 lg:px-12">
-        <header className="space-y-2">
-          <p className="text-sm font-medium text-muted-foreground">Portfolio admin</p>
-          <h1 className="text-4xl font-semibold tracking-tight">Manage portfolio content and requests</h1>
+    <main className="min-h-screen bg-[linear-gradient(180deg,#f5f2eb_0%,#faf9f6_35%,#ffffff_100%)]">
+      <section className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-6 py-8 md:px-10 lg:px-12">
+        <header className="flex flex-col gap-4 rounded-[2rem] border border-black/10 bg-white/85 px-6 py-6 shadow-sm backdrop-blur sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-neutral-500">Portfolio admin</p>
+            <h1 className="text-3xl font-semibold tracking-tight text-neutral-950 md:text-4xl">Change request board</h1>
+            <p className="max-w-2xl text-sm leading-6 text-neutral-600">
+              Requests drive the site. Common actions can create canned requests, and the request list acts as the operational queue.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-black/10 bg-neutral-950 px-4 py-3 text-sm text-white">
+            Current template: <span className="font-semibold capitalize">{currentTemplate}</span>
+          </div>
         </header>
 
-        {!token ? (
-          <Card className="max-w-md border-border/70">
+        {!isAuthenticated ? (
+          <Card className="mx-auto w-full max-w-md border-black/10 bg-white/90 shadow-sm">
             <CardHeader>
               <CardTitle>Admin login</CardTitle>
             </CardHeader>
@@ -147,65 +378,457 @@ export default function AdminPage() {
                 placeholder="Admin password"
               />
               <Button type="button" onClick={login}>Log in</Button>
-              {loginError ? <p className="text-sm text-red-500">{loginError}</p> : null}
-              {loginOk ? <p className="text-sm text-green-600">{loginOk}</p> : null}
+              {loginError ? <p className="text-sm text-red-600">{loginError}</p> : null}
+              {loginOk ? <p className="text-sm text-green-700">{loginOk}</p> : null}
+              {feedback ? <p className="text-sm text-neutral-600">{feedback}</p> : null}
             </CardContent>
           </Card>
         ) : (
-          <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
-            <div className="space-y-6">
-              <Card className="border-border/70">
-                <CardHeader>
-                  <CardTitle>Requests</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {loading ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
-                  {grouped.map((request) => (
-                    <div key={request.id} className="rounded-lg border border-border p-4">
-                      <div className="flex items-center justify-between gap-3">
-                        <div>
-                          <p className="font-medium">{request.title || "Untitled request"}</p>
-                          <p className="text-sm text-muted-foreground">{request.email || "No email"}</p>
-                        </div>
-                        <span className="text-xs uppercase tracking-[0.2em] text-muted-foreground">{request.state}</span>
-                      </div>
-                      <p className="mt-3 text-sm text-muted-foreground">{request.latest_comment || request.message}</p>
-                      <div className="mt-3 flex gap-2">
-                        <Button type="button" variant="outline" onClick={() => updateRequestState(request.id, "opened")}>Open</Button>
-                        <Button type="button" variant="outline" onClick={() => updateRequestState(request.id, "closed")}>Close</Button>
-                      </div>
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-            </div>
-
-            <Card className="border-border/70">
+          <>
+            <Card className="overflow-visible border-black/10 bg-white/90 shadow-sm">
               <CardHeader>
-                <CardTitle>Portfolio config JSON</CardTitle>
+                <CardTitle>Quick actions</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <Textarea value={configText} onChange={(event) => setConfigText(event.target.value)} className="min-h-[32rem] font-mono text-xs" />
-                <div className="flex items-center gap-3">
-                  <Button type="button" onClick={saveConfig}>Save config</Button>
-                  <Button type="button" variant="outline" onClick={() => loadAdminData(token)}>Refresh</Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => {
-                      window.localStorage.removeItem(TOKEN_KEY);
-                      setToken("");
-                    }}
-                  >
-                    Log out
-                  </Button>
+              <CardContent className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+                <div className="grid gap-3 md:grid-cols-2">
+                  {[
+                    {
+                      id: "classic",
+                      label: "Classic",
+                      description: "Balanced hero and card-based sections for a straightforward portfolio.",
+                    },
+                    {
+                      id: "editorial",
+                      label: "Editorial",
+                      description: "More presentation-driven with stronger hierarchy and longer-form storytelling.",
+                    },
+                  ].map((template) => (
+                    <button
+                      key={template.id}
+                      type="button"
+                      onClick={() => setSelectedTemplate(template.id)}
+                      className={`rounded-2xl border p-4 text-left transition ${
+                        selectedTemplate === template.id
+                          ? "border-neutral-950 bg-neutral-950 text-white"
+                          : "border-black/10 bg-neutral-50 text-neutral-900 hover:bg-neutral-100"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="font-medium">{template.label}</span>
+                        {currentTemplate === template.id ? (
+                          <span className="rounded-full border border-emerald-500/30 px-2 py-1 text-[10px] uppercase tracking-[0.2em] text-emerald-600">
+                            current
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className={`mt-2 text-sm leading-6 ${selectedTemplate === template.id ? "text-neutral-200" : "text-neutral-600"}`}>
+                        {template.description}
+                      </p>
+                    </button>
+                  ))}
                 </div>
-                {saveMessage ? <p className="text-sm text-muted-foreground">{saveMessage}</p> : null}
+
+                <div className="rounded-2xl border border-black/10 bg-neutral-50 p-4">
+                  <p className="text-sm font-medium text-neutral-900">Create a template-change request</p>
+                  <p className="mt-1 text-sm leading-6 text-neutral-600">
+                    This creates tracked work for the agent rather than switching the site immediately.
+                  </p>
+                  <Textarea
+                    value={templateRequestNote}
+                    onChange={(event) => setTemplateRequestNote(event.target.value)}
+                    className="mt-4 min-h-28"
+                    placeholder="Optional note for the agent, like what should stay the same."
+                  />
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    <Button type="button" onClick={createTemplateRequest}>Create request</Button>
+                    <Button type="button" variant="outline" onClick={() => void loadAdminData()}>Refresh</Button>
+                  </div>
+                </div>
               </CardContent>
             </Card>
-          </div>
+
+            <Card className="border-black/10 bg-white/90 shadow-sm">
+              <CardHeader className="gap-4">
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant={activeTab === "requests" ? "default" : "outline"}
+                      onClick={() => setActiveTab("requests")}
+                    >
+                      Requests
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={activeTab === "inquiries" ? "default" : "outline"}
+                      onClick={() => setActiveTab("inquiries")}
+                    >
+                      Inquiries
+                    </Button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {activeTab === "requests"
+                      ? (["all", "pending", "opened", "closed"] as const).map((state) => (
+                          <Button
+                            key={state}
+                            type="button"
+                            variant={statusFilter === state ? "default" : "outline"}
+                            onClick={() => setStatusFilter(state)}
+                          >
+                            {state}
+                          </Button>
+                        ))
+                      : null}
+                  </div>
+                </div>
+                <div className="relative max-w-md">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+                  <Input
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    className="pl-9"
+                    placeholder={activeTab === "requests" ? "Filter requests..." : "Filter inquiries..."}
+                  />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-visible rounded-2xl border border-black/10">
+                  {activeTab === "requests" ? (
+                    <div className="hidden grid-cols-[minmax(0,1.4fr)_160px_120px_56px] gap-4 border-b border-black/10 bg-neutral-50 px-5 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-neutral-500 md:grid">
+                      <span>Request</span>
+                      <span>Type</span>
+                      <span>Status</span>
+                      <span />
+                    </div>
+                  ) : (
+                    <div className="hidden grid-cols-[minmax(0,1.4fr)_220px] gap-4 border-b border-black/10 bg-neutral-50 px-5 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-neutral-500 md:grid">
+                      <span>Inquiry</span>
+                      <span>Submitted</span>
+                    </div>
+                  )}
+
+                  <div className="divide-y divide-black/10">
+                    {loading ? <div className="px-5 py-6 text-sm text-neutral-600">Loading…</div> : null}
+                    {activeTab === "requests" ? (
+                      <>
+                        {!filteredRequests.length && !loading ? (
+                          <div className="px-5 py-6 text-sm text-neutral-600">No requests match the current filters.</div>
+                        ) : null}
+
+                        {filteredRequests.map((request) => (
+                          <div
+                            key={request.id}
+                            className="grid gap-4 px-5 py-4 md:grid-cols-[minmax(0,1.4fr)_160px_120px_56px] md:items-center"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => void loadRequestDetail(request.id)}
+                              className="min-w-0 text-left"
+                            >
+                              <div className="flex items-start gap-3">
+                                <div className={`mt-0.5 rounded-full border p-1 ${stateClasses(request.state)}`}>
+                                  {stateIcon(request.state)}
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="truncate font-medium text-neutral-950">
+                                    {request.title || "Untitled request"}
+                                  </p>
+                                  <p className="mt-1 text-sm text-neutral-500">
+                                    {request.email || "No email"} • {formatDate(request.created_at)}
+                                  </p>
+                                  <p className="mt-2 line-clamp-2 text-sm leading-6 text-neutral-600">
+                                    {request.latest_comment || request.message || "No details yet."}
+                                  </p>
+                                </div>
+                              </div>
+                            </button>
+
+                            <div className="text-sm text-neutral-600">{request.request_type}</div>
+
+                            <div>
+                              <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium uppercase tracking-[0.18em] ${stateClasses(request.state)}`}>
+                                {stateIcon(request.state)}
+                                {request.state}
+                              </span>
+                            </div>
+
+                            <div className="relative">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-sm"
+                                onClick={(event) => {
+                                  const nextId = activeMenuId === request.id ? null : request.id;
+                                  if (nextId === null) {
+                                    setActiveMenuId(null);
+                                    setMenuPosition(null);
+                                    return;
+                                  }
+
+                                  const rect = event.currentTarget.getBoundingClientRect();
+                                  const menuWidth = 176;
+                                  const left = Math.min(
+                                    rect.right - menuWidth,
+                                    window.innerWidth - menuWidth - 16,
+                                  );
+                                  const top = Math.min(rect.bottom + 8, window.innerHeight - 220);
+
+                                  setActiveMenuId(request.id);
+                                  setMenuPosition({
+                                    top: Math.max(16, top),
+                                    left: Math.max(16, left),
+                                  });
+                                }}
+                                aria-label="Request actions"
+                              >
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </>
+                    ) : (
+                      <>
+                        {!filteredInquiries.length && !loading ? (
+                          <div className="px-5 py-6 text-sm text-neutral-600">No inquiries match the current filter.</div>
+                        ) : null}
+
+                        {filteredInquiries.map((inquiry) => (
+                          <button
+                            key={inquiry.id}
+                            type="button"
+                            onClick={() => setSelectedInquiry(inquiry)}
+                            className="grid w-full gap-4 px-5 py-4 text-left transition hover:bg-neutral-50 md:grid-cols-[minmax(0,1.4fr)_220px] md:items-center"
+                          >
+                            <div className="min-w-0">
+                              <p className="truncate font-medium text-neutral-950">
+                                {inquiry.name || inquiry.email}
+                              </p>
+                              <p className="mt-1 text-sm text-neutral-500">{inquiry.email}</p>
+                              <p className="mt-2 line-clamp-2 text-sm leading-6 text-neutral-600">
+                                {inquiry.notes || "No inquiry details provided."}
+                              </p>
+                            </div>
+                            <div className="text-sm text-neutral-500">{formatDate(inquiry.created_at)}</div>
+                          </button>
+                        ))}
+                      </>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-black/10 bg-white/80 shadow-sm">
+              <CardHeader>
+                <button
+                  type="button"
+                  onClick={() => setShowAdvancedConfig((value) => !value)}
+                  className="flex w-full items-center justify-between text-left"
+                >
+                  <div>
+                    <CardTitle>Advanced config</CardTitle>
+                    <p className="mt-1 text-sm font-normal text-neutral-600">
+                      Hidden by default. Only use this when the request workflow is not enough.
+                    </p>
+                  </div>
+                  <span className="text-sm text-neutral-500">{showAdvancedConfig ? "Hide" : "Show"}</span>
+                </button>
+              </CardHeader>
+              {showAdvancedConfig ? (
+                <CardContent className="space-y-4">
+                  <Textarea
+                    value={configText}
+                    onChange={(event) => setConfigText(event.target.value)}
+                    className="min-h-[20rem] font-mono text-xs"
+                  />
+                  <div className="flex flex-wrap gap-3">
+                    <Button type="button" onClick={saveConfig}>Save config</Button>
+                    <Button type="button" variant="outline" onClick={() => void loadCurrentTemplate()}>Reload config</Button>
+                  </div>
+                </CardContent>
+              ) : null}
+            </Card>
+
+            {feedback ? <p className="text-sm text-neutral-600">{feedback}</p> : null}
+          </>
         )}
       </section>
+
+      {selectedRequest ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm">
+          <div className="max-h-[90vh] w-full max-w-3xl overflow-auto rounded-[2rem] border border-black/10 bg-white shadow-2xl">
+            <div className="flex items-start justify-between gap-4 border-b border-black/10 px-6 py-5">
+              <div className="space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-neutral-500">
+                  {selectedRequest.request.request_type}
+                </p>
+                <h2 className="text-2xl font-semibold tracking-tight text-neutral-950">
+                  {selectedRequest.request.title || "Untitled request"}
+                </h2>
+                <p className="text-sm text-neutral-600">
+                  {selectedRequest.request.email || "No email"} • {formatDate(selectedRequest.request.created_at)}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => {
+                  setSelectedRequest(null);
+                  setSelectedRequestId(null);
+                }}
+                aria-label="Close details"
+              >
+                <XCircle className="h-5 w-5" />
+              </Button>
+            </div>
+
+            <div className="space-y-6 px-6 py-6">
+              <div className="grid gap-3 rounded-2xl border border-black/10 bg-neutral-50 p-4 md:grid-cols-3">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.18em] text-neutral-500">State</p>
+                  <p className="mt-1 font-medium capitalize text-neutral-900">{selectedRequest.request.state}</p>
+                </div>
+                <div>
+                  <p className="text-xs uppercase tracking-[0.18em] text-neutral-500">Comments</p>
+                  <p className="mt-1 font-medium text-neutral-900">{selectedRequest.comments.length}</p>
+                </div>
+                <div>
+                  <p className="text-xs uppercase tracking-[0.18em] text-neutral-500">Image</p>
+                  <p className="mt-1 font-medium text-neutral-900">
+                    {selectedRequest.request.image_path ? "Attached" : "None"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-xs uppercase tracking-[0.18em] text-neutral-500">Original request</p>
+                <div className="rounded-2xl border border-black/10 bg-neutral-50 p-4 text-sm leading-7 text-neutral-700">
+                  {selectedRequest.request.message || "No request body provided."}
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <p className="text-xs uppercase tracking-[0.18em] text-neutral-500">Status comments</p>
+                <div className="space-y-3">
+                  {selectedRequest.comments.map((comment) => (
+                    <div key={comment.id} className="rounded-2xl border border-black/10 bg-neutral-50 p-4">
+                      <div className="flex items-center justify-between gap-3 text-xs uppercase tracking-[0.18em] text-neutral-500">
+                        <span>{comment.author_type}</span>
+                        <span>{formatDate(comment.created_at)}</span>
+                      </div>
+                      <p className="mt-3 text-sm leading-7 text-neutral-700">{comment.body}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <Textarea
+                  value={commentBody}
+                  onChange={(event) => setCommentBody(event.target.value)}
+                  className="min-h-28"
+                  placeholder="Add a status update for the agent or operator."
+                />
+                <div className="flex flex-wrap gap-3">
+                  <Button type="button" onClick={addComment}>Add comment</Button>
+                  <Button type="button" variant="outline" onClick={() => void updateRequestState(selectedRequest.request.id, "opened")}>Mark opened</Button>
+                  <Button type="button" variant="outline" onClick={() => void updateRequestState(selectedRequest.request.id, "pending")}>Mark pending</Button>
+                  <Button type="button" variant="outline" onClick={() => void updateRequestState(selectedRequest.request.id, "closed")}>Mark closed</Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {selectedInquiry ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-auto rounded-[2rem] border border-black/10 bg-white shadow-2xl">
+            <div className="flex items-start justify-between gap-4 border-b border-black/10 px-6 py-5">
+              <div className="space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-neutral-500">Inquiry</p>
+                <h2 className="text-2xl font-semibold tracking-tight text-neutral-950">
+                  {selectedInquiry.name || selectedInquiry.email}
+                </h2>
+                <p className="text-sm text-neutral-600">
+                  {selectedInquiry.email} • {formatDate(selectedInquiry.created_at)}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => setSelectedInquiry(null)}
+                aria-label="Close inquiry details"
+              >
+                <XCircle className="h-5 w-5" />
+              </Button>
+            </div>
+
+            <div className="space-y-4 px-6 py-6">
+              <div className="rounded-2xl border border-black/10 bg-neutral-50 p-4">
+                <p className="text-xs uppercase tracking-[0.18em] text-neutral-500">Inquiry details</p>
+                <p className="mt-3 text-sm leading-7 text-neutral-700">
+                  {selectedInquiry.notes || "No inquiry details provided."}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {activeMenuId !== null && menuPosition ? (
+        <>
+          <button
+            type="button"
+            aria-label="Close request menu"
+            className="fixed inset-0 z-40 cursor-default bg-transparent"
+            onClick={() => {
+              setActiveMenuId(null);
+              setMenuPosition(null);
+            }}
+          />
+          <div
+            className="fixed z-[60] w-44 rounded-2xl border border-black/10 bg-white p-2 shadow-xl"
+            style={{ top: menuPosition.top, left: menuPosition.left }}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                void loadRequestDetail(activeMenuId);
+                setActiveMenuId(null);
+                setMenuPosition(null);
+              }}
+              className="w-full rounded-xl px-3 py-2 text-left text-sm hover:bg-neutral-100"
+            >
+              View details
+            </button>
+            <button
+              type="button"
+              onClick={() => void updateRequestState(activeMenuId, "pending")}
+              className="w-full rounded-xl px-3 py-2 text-left text-sm hover:bg-neutral-100"
+            >
+              Mark pending
+            </button>
+            <button
+              type="button"
+              onClick={() => void updateRequestState(activeMenuId, "opened")}
+              className="w-full rounded-xl px-3 py-2 text-left text-sm hover:bg-neutral-100"
+            >
+              Mark opened
+            </button>
+            <button
+              type="button"
+              onClick={() => void updateRequestState(activeMenuId, "closed")}
+              className="w-full rounded-xl px-3 py-2 text-left text-sm hover:bg-neutral-100"
+            >
+              Mark closed
+            </button>
+          </div>
+        </>
+      ) : null}
     </main>
   );
 }

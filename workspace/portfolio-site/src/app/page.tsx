@@ -2,11 +2,9 @@ import type { Metadata } from "next";
 import { ArrowRight, ExternalLink, Mail, MapPin, Sparkles } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { ContactForm } from "@/components/contact-form";
 import { Separator } from "@/components/ui/separator";
-import { Textarea } from "@/components/ui/textarea";
 
 type PortfolioLink = {
   label: string;
@@ -403,12 +401,7 @@ function ClassicTemplate({ config }: { config: PortfolioConfig }) {
                 <CardTitle>{config.contact.title}</CardTitle>
               </CardHeader>
               <CardContent>
-                <form className="grid gap-4">
-                  <Input placeholder="Your name" />
-                  <Input type="email" placeholder="Email" />
-                  <Textarea placeholder="What are you trying to build?" className="min-h-32" />
-                  <Button type="button">{config.contact.buttonLabel}</Button>
-                </form>
+                <ContactForm buttonLabel={config.contact.buttonLabel} />
               </CardContent>
             </Card>
           ) : null}
@@ -553,16 +546,7 @@ function EditorialTemplate({ config }: { config: PortfolioConfig }) {
               <CardTitle>{config.contact.title}</CardTitle>
             </CardHeader>
             <CardContent>
-              <form className="grid gap-4 md:grid-cols-2">
-                <Input placeholder="Your name" />
-                <Input type="email" placeholder="Email" />
-                <div className="md:col-span-2">
-                  <Textarea placeholder="What are you trying to build?" className="min-h-32" />
-                </div>
-                <div className="md:col-span-2">
-                  <Button type="button">{config.contact.buttonLabel}</Button>
-                </div>
-              </form>
+              <ContactForm buttonLabel={config.contact.buttonLabel} />
             </CardContent>
           </Card>
         ) : null}

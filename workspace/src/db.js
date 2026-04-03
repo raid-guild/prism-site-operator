@@ -323,6 +323,14 @@ export function listSubscribers() {
   return db.prepare('SELECT * FROM subscribers ORDER BY id DESC').all();
 }
 
+export function getSubscriber(subscriberId) {
+  return db.prepare(`
+    SELECT *
+    FROM subscribers
+    WHERE id = ?
+  `).get(subscriberId);
+}
+
 export function createChangeRequest({ requestType, title, message, email, imagePath, authorType = 'user' }) {
   const normalizedTitle = (title || message || 'Untitled change request').trim().slice(0, 120);
 

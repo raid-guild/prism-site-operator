@@ -7,6 +7,7 @@ import {
   initDb,
   getContentMap,
   getChangeRequest,
+  getSubscriber,
   createSubscriber,
   listSubscribers,
   createChangeRequest,
@@ -101,6 +102,30 @@ app.get('/api/admin/overview', requireAdmin, (_req, res) => {
     subscribers: listSubscribers(),
     changeRequests: listChangeRequests(),
     portfolioConfig: getPortfolioConfigRecord(),
+  });
+});
+
+app.get('/api/admin/inquiries', requireAdmin, (_req, res) => {
+  res.json({
+    ok: true,
+    inquiries: listSubscribers(),
+  });
+});
+
+app.get('/api/admin/inquiries/:id', requireAdmin, (req, res) => {
+  const inquiryId = Number(req.params.id);
+  if (!Number.isInteger(inquiryId) || inquiryId <= 0) {
+    return res.status(400).json({ error: 'Invalid inquiry id' });
+  }
+
+  const inquiry = getSubscriber(inquiryId);
+  if (!inquiry) {
+    return res.status(404).json({ error: 'Inquiry not found' });
+  }
+
+  return res.json({
+    ok: true,
+    inquiry,
   });
 });
 
