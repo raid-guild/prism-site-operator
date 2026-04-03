@@ -1,53 +1,75 @@
-# Landing Admin MVP
+# Portfolio CMS Agent
 
-Simple MVP for a landing page with:
+A reusable OpenClaw / Pinata agent template for running a lightweight portfolio or landing-page CMS.
 
-- editable content stored in SQLite
-- signup form
-- content/image change requests
-- tiny password-based admin page
-- optional Venice-powered draft parsing endpoint
+## What it does
 
-## Run
+This template gives you:
 
-```bash
-npm install
-npm run db:init
-ADMIN_PASSWORD=changeme PORT=4433 npm run start
-```
+- a local CMS/API backend with SQLite
+- a public quick-start site hosted from the agent instance at `/site`
+- a Next.js admin UI
+- change-request workflows
+- asset uploads with metadata
+- automatic request resolution for demos
+- optional Vercel publishing for production-style hosting
 
-Open:
+## Hosting modes
 
-- Landing page: `http://localhost:4433/`
-- Admin: `http://localhost:4433/admin`
-- Health: `http://localhost:4433/api/health`
+### 1. Quick-start demo mode
+Hosted directly from the agent instance:
 
-## Env
+- `/api` → CMS/backend API
+- `/site` → public demo site
 
-- `PORT` default `4433`
-- `ADMIN_PASSWORD` default `changeme`
-- `VENICE_API_KEY` optional for `/api/ai/change-request-draft`
+Use this for:
+- demos
+- fast onboarding
+- immediate testing
+- local-first setup
 
-## API
+### 2. Production publish mode
+Publish the frontend to Vercel while keeping the CMS/API on the agent instance.
 
-### Public
-- `GET /api/content`
-- `POST /api/signup`
-- `POST /api/change-request`
-- `GET /api/health`
+Use this for:
+- cleaner public URLs
+- production hosting
+- custom domains / subdomains
 
-### Admin
-- `POST /api/admin/login`
-- `GET /api/admin/overview`
-- `POST /api/admin/content`
+## Secrets
 
-### AI helper
-- `POST /api/ai/change-request-draft`
+### Required
+- `OPENAI_API_KEY`
+- `ADMIN_PASSWORD`
+- `ADMIN_TOKEN`
 
-Example:
+### Optional
+- `VERCEL_API_KEY`
+- `VENICE_API_KEY`
 
-```bash
-curl -X POST http://127.0.0.1:4433/api/signup \
-  -H 'Content-Type: application/json' \
-  -d '{"name":"Deke","email":"deke@example.com","notes":"Interested in a simple landing page CMS"}'
-```
+## Main features
+
+- portfolio and small-site configuration
+- Classic / Editorial template directions
+- asset gallery with labels, tags, and notes
+- assign assets to image slots like hero/avatar/about
+- reference assets directly into change requests
+- auto-resolve straightforward requests on a cron schedule
+- watchdogs for backend API and local `/site` frontend
+
+## Project structure
+
+- `workspace/src/` → local API/backend
+- `workspace/portfolio-site/` → Next.js frontend + admin UI
+- `workspace/uploads/` → uploaded assets
+- `workspace/data/site.db` → SQLite data
+- `skills/vercel-portfolio-publisher/` → Vercel deployment workflow skill
+
+## Recommended usage
+
+- Start with local `/site` mode for a quick demo
+- Use Vercel when you want a cleaner production setup or a custom domain
+
+## Current template status
+
+This repo is being shaped into a reusable Pinata agent template. The local API, local site, admin UI, asset management, and Vercel deployment workflow are all present in MVP form.
