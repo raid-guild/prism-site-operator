@@ -15,6 +15,9 @@
       "name": "OPENAI_OAUTH_TOKEN"
     },
     {
+      "name": "VENICE_API_KEY"
+    },
+    {
       "name": "VERCEL_API_KEY"
     }
   ],
