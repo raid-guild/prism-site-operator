@@ -191,7 +191,7 @@ export default function AdminPage() {
   const [assetLabel, setAssetLabel] = useState("");
   const [assetTags, setAssetTags] = useState("");
   const [assetNotes, setAssetNotes] = useState("");
-  const [assetFile, setAssetFile] = useState<File | null>(null);
+  const [assetFiles, setAssetFiles] = useState<File[]>([]);
   const [editingAssetId, setEditingAssetId] = useState<number | null>(null);
   const [editingAssetLabel, setEditingAssetLabel] = useState("");
   const [editingAssetTags, setEditingAssetTags] = useState("");
@@ -494,13 +494,15 @@ export default function AdminPage() {
   }
 
   async function uploadAsset() {
-    if (!assetFile) {
-      setFeedback("Choose a file to upload.");
+    if (!assetFiles.length) {
+      setFeedback("Choose at least one file to upload.");
       return;
     }
 
     const formData = new FormData();
-    formData.append("file", assetFile);
+    for (const file of assetFiles) {
+      formData.append("file", file);
+    }
     formData.append("label", assetLabel);
     formData.append("tags", assetTags);
     formData.append("notes", assetNotes);
@@ -517,7 +519,7 @@ export default function AdminPage() {
       return;
     }
 
-    setAssetFile(null);
+    setAssetFiles([]);
     setAssetLabel("");
     setAssetTags("");
     setAssetNotes("");
@@ -938,8 +940,14 @@ export default function AdminPage() {
                           </div>
                           <Textarea value={assetNotes} onChange={(event) => setAssetNotes(event.target.value)} className="mt-3 min-h-24" placeholder="Notes, usage ideas, request context, alt text, etc." />
                           <div className="mt-3 flex flex-wrap items-center gap-3">
-                            <Input id="asset-file-input" type="file" onChange={(event) => setAssetFile(event.target.files?.[0] || null)} className="max-w-sm" />
-                            <Button type="button" onClick={uploadAsset}>Upload asset</Button>
+                                <Input
+                              id="asset-file-input"
+                              type="file"
+                              multiple
+                              onChange={(event) => setAssetFiles(event.target.files ? Array.from(event.target.files) : [])}
+                              className="max-w-sm"
+                                />
+                                <Button type="button" onClick={uploadAsset}>Upload asset(s)</Button>
                           </div>
                         </div>
                         {!assets.filter((asset) => {

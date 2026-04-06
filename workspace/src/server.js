@@ -245,27 +245,35 @@ app.get('/api/admin/assets', requireAdmin, (_req, res) => {
   return res.json({ ok: true, assets: listAssets() });
 });
 
-app.post('/api/admin/assets/upload', requireAdmin, upload.single('file'), (req, res) => {
-  if (!req.file) {
+app.post('/api/admin/assets/upload', requireAdmin, upload.array('file'), (req, res) => {
+  const files = Array.isArray(req.files) ? req.files : [];
+
+  if (!files.length) {
     return res.status(400).json({ error: 'file is required' });
   }
 
-  const assetUrl = `/api/uploads/${req.file.filename}`;
-  const result = createAsset({
-    filename: req.file.filename,
-    originalName: req.file.originalname,
-    mimeType: req.file.mimetype,
-    sizeBytes: req.file.size,
-    publicUrl: assetUrl,
-    label: req.body?.label,
-    tags: req.body?.tags,
-    notes: req.body?.notes,
+  const created = files.map((file) => {
+    const assetUrl = `/api/uploads/${file.filename}`;
+    const result = createAsset({
+      filename: file.filename,
+      originalName: file.originalname,
+      mimeType: file.mimetype,
+      sizeBytes: file.size,
+      publicUrl: assetUrl,
+      label: req.body?.label,
+      tags: req.body?.tags,
+      notes: req.body?.notes,
+    });
+
+    return {
+      assetId: result.lastInsertRowid,
+      publicUrl: assetUrl,
+    };
   });
 
   return res.json({
     ok: true,
-    assetId: result.lastInsertRowid,
-    publicUrl: assetUrl,
+    assets: created,
   });
 });
 
