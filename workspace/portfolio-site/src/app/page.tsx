@@ -36,6 +36,9 @@ type ThemeConfig = {
 type PortfolioConfig = {
   templateId: string;
   theme: ThemeConfig;
+  brand: {
+    logo: ImageAsset;
+  };
   seo: {
     title: string;
     description: string;
@@ -85,6 +88,9 @@ const defaultPortfolioConfig: PortfolioConfig = {
   templateId: "classic",
   theme: {
     paletteId: "paper_ink",
+  },
+  brand: {
+    logo: { url: "", alt: "" },
   },
   seo: {
     title: "Deke — Personal Portfolio",
@@ -244,6 +250,7 @@ function mergePortfolioConfig(input: unknown): PortfolioConfig {
 
   const seo = isObject(input.seo) ? input.seo : {};
   const theme = isObject(input.theme) ? input.theme : {};
+  const brand = isObject(input.brand) ? input.brand : {};
   const hero = isObject(input.hero) ? input.hero : {};
   const profile = isObject(input.profile) ? input.profile : {};
   const about = isObject(input.about) ? input.about : {};
@@ -256,6 +263,9 @@ function mergePortfolioConfig(input: unknown): PortfolioConfig {
     templateId: typeof input.templateId === "string" ? input.templateId : defaultPortfolioConfig.templateId,
     theme: {
       paletteId: typeof theme.paletteId === "string" ? theme.paletteId : defaultPortfolioConfig.theme.paletteId,
+    },
+    brand: {
+      logo: normalizeImageAsset(brand.logo, defaultPortfolioConfig.brand.logo),
     },
     seo: {
       title: typeof seo.title === "string" ? seo.title : defaultPortfolioConfig.seo.title,
@@ -390,11 +400,22 @@ function ClassicTemplate({ config }: { config: PortfolioConfig }) {
     <main className={`min-h-screen ${palette.page}`}>
       <section className="mx-auto flex w-full max-w-6xl flex-col gap-16 px-6 py-10 md:px-10 lg:px-12">
         <header className="flex items-center justify-between">
-          <div>
-            <p className="text-sm font-medium text-muted-foreground">
-              {config.profile.name} — personal portfolio
-            </p>
-            <p className="text-sm text-muted-foreground">{config.profile.tagline}</p>
+          <div className="flex items-center gap-3">
+            {config.brand.logo.url ? (
+              <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-border bg-background">
+                <img
+                  src={config.brand.logo.url}
+                  alt={config.brand.logo.alt || config.profile.name}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            ) : null}
+            <div>
+              <p className="text-sm font-medium text-muted-foreground">
+                {config.profile.name} — personal portfolio
+              </p>
+              <p className="text-sm text-muted-foreground">{config.profile.tagline}</p>
+            </div>
           </div>
           <AdminActions />
         </header>
@@ -559,12 +580,23 @@ function EditorialTemplate({ config }: { config: PortfolioConfig }) {
     <main className={`min-h-screen ${palette.page}`}>
       <section className="mx-auto flex w-full max-w-6xl flex-col gap-14 px-6 py-10 md:px-10 lg:px-12">
         <header className="flex items-center justify-between border-b border-border/70 pb-5">
-          <div className="space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-muted-foreground">
-              {config.profile.name}
-            </p>
-            <p className="text-sm">{config.profile.tagline}</p>
-            <p className="text-sm text-muted-foreground">{config.profile.location}</p>
+          <div className="flex items-center gap-3">
+            {config.brand.logo.url ? (
+              <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-border bg-background">
+                <img
+                  src={config.brand.logo.url}
+                  alt={config.brand.logo.alt || config.profile.name}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            ) : null}
+            <div className="space-y-1">
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-muted-foreground">
+                {config.profile.name}
+              </p>
+              <p className="text-sm">{config.profile.tagline}</p>
+              <p className="text-sm text-muted-foreground">{config.profile.location}</p>
+            </div>
           </div>
           <AdminActions />
         </header>
@@ -728,9 +760,20 @@ function PortraitShowcaseTemplate({ config }: { config: PortfolioConfig }) {
         <div className="pointer-events-none absolute bottom-10 right-[16%] h-64 w-64 rounded-full bg-[#f0ede7] blur-3xl" />
 
         <header className="relative z-10 flex items-center justify-between">
-          <div className="space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-neutral-500">{config.hero.eyebrow}</p>
-            <p className="text-sm text-neutral-500">{config.profile.location}</p>
+          <div className="flex items-center gap-3">
+            {config.brand.logo.url ? (
+              <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-black/10 bg-white/80">
+                <img
+                  src={config.brand.logo.url}
+                  alt={config.brand.logo.alt || config.profile.name}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            ) : null}
+            <div className="space-y-1">
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-neutral-500">{config.hero.eyebrow}</p>
+              <p className="text-sm text-neutral-500">{config.profile.location}</p>
+            </div>
           </div>
           <AdminActions />
         </header>
@@ -915,14 +958,25 @@ function EditorialGridTemplate({ config }: { config: PortfolioConfig }) {
       <section className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-4 md:px-8 lg:px-10">
         <header className={`rounded-[2rem] border px-5 py-5 shadow-sm ${palette.panel}`}>
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div className="space-y-3">
-              <p className={`text-xs font-semibold uppercase tracking-[0.24em] ${palette.subtleText}`}>{config.hero.eyebrow}</p>
-              <h1 className="max-w-3xl text-4xl font-semibold tracking-tight md:text-6xl">
-                {config.profile.name}
-              </h1>
-              <p className={`max-w-2xl text-lg leading-8 ${palette.mutedText}`}>
-                {config.hero.subtitle}
-              </p>
+            <div className="flex items-start gap-3">
+              {config.brand.logo.url ? (
+                <div className="mt-1 flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-black/10 bg-white">
+                  <img
+                    src={config.brand.logo.url}
+                    alt={config.brand.logo.alt || config.profile.name}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              ) : null}
+              <div className="space-y-3">
+                <p className={`text-xs font-semibold uppercase tracking-[0.24em] ${palette.subtleText}`}>{config.hero.eyebrow}</p>
+                <h1 className="max-w-3xl text-4xl font-semibold tracking-tight md:text-6xl">
+                  {config.profile.name}
+                </h1>
+                <p className={`max-w-2xl text-lg leading-8 ${palette.mutedText}`}>
+                  {config.hero.subtitle}
+                </p>
+              </div>
             </div>
             <div className="flex flex-col gap-3 lg:items-end">
               <AdminActions />
@@ -1121,9 +1175,20 @@ function CinematicResidenceTemplate({ config }: { config: PortfolioConfig }) {
 
             <div className="relative z-10 flex min-h-[72vh] flex-col">
               <header className="flex flex-col gap-6 p-6 text-white md:p-8 lg:flex-row lg:items-start lg:justify-between">
-                <div className="grid gap-2 text-sm">
-                  <p className="text-2xl font-semibold tracking-tight">{config.profile.name}</p>
-                  <p className="max-w-xs text-white/70">{config.profile.tagline}</p>
+                <div className="flex items-start gap-3">
+                  {config.brand.logo.url ? (
+                    <div className="mt-1 flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-white/40 bg-white/10">
+                      <img
+                        src={config.brand.logo.url}
+                        alt={config.brand.logo.alt || config.profile.name}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  ) : null}
+                  <div className="grid gap-2 text-sm">
+                    <p className="text-2xl font-semibold tracking-tight">{config.profile.name}</p>
+                    <p className="max-w-xs text-white/70">{config.profile.tagline}</p>
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap gap-x-10 gap-y-3 text-xs uppercase tracking-[0.2em] text-white/80">
@@ -1326,10 +1391,21 @@ function ServiceStudioTemplate({ config }: { config: PortfolioConfig }) {
       <section className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-6 md:px-8 lg:px-10">
         <header className={`rounded-[2rem] border px-6 py-5 shadow-sm ${palette.panel}`}>
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="space-y-2">
-              <p className={`text-xs font-semibold uppercase tracking-[0.24em] ${palette.subtleText}`}>{config.hero.eyebrow}</p>
-              <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{config.profile.name}</h1>
-              <p className={`max-w-2xl text-sm leading-7 ${palette.mutedText}`}>{config.profile.tagline}</p>
+            <div className="flex items-start gap-3">
+              {config.brand.logo.url ? (
+                <div className="mt-1 flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-black/10 bg-white">
+                  <img
+                    src={config.brand.logo.url}
+                    alt={config.brand.logo.alt || config.profile.name}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              ) : null}
+              <div className="space-y-2">
+                <p className={`text-xs font-semibold uppercase tracking-[0.24em] ${palette.subtleText}`}>{config.hero.eyebrow}</p>
+                <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{config.profile.name}</h1>
+                <p className={`max-w-2xl text-sm leading-7 ${palette.mutedText}`}>{config.profile.tagline}</p>
+              </div>
             </div>
             <AdminActions />
           </div>

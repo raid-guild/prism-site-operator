@@ -65,6 +65,30 @@ function findMappedValue(message, label, map) {
   return null;
 }
 
+function extractLogoFromMessage(message) {
+  const lines = `${message || ''}`.split(/\r?\n/);
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
+    const match = line.match(/^logo(?:\s+url)?\s*[:\-]\s*(\S+)(?:\s+(.+))?$/i);
+    if (!match) continue;
+
+    const url = match[1];
+    const altRaw = match[2] || '';
+
+    if (!/^https?:\/\//i.test(url) && !url.startsWith('/')) {
+      continue;
+    }
+
+    const alt = normalizeWhitespace(altRaw) || 'Site logo';
+    return { url, alt };
+  }
+
+  return null;
+}
+
 function extractProjectName(message) {
   const match = message.match(/project called\s+([^\.\n]+)/i);
   return match ? match[1].trim().replace(/^['"]|['"]$/g, '') : null;
@@ -153,6 +177,18 @@ async function main() {
     if (paletteId) {
       config.theme = { ...(config.theme || {}), paletteId };
       updates.push(`palette → ${paletteId}`);
+      changed = true;
+    }
+
+    const logo = extractLogoFromMessage(message);
+    if (logo) {
+      config.brand = config.brand || {};
+      config.brand.logo = {
+        ...(config.brand.logo || {}),
+        url: logo.url,
+        alt: logo.alt,
+      };
+      updates.push('logo → updated');
       changed = true;
     }
 

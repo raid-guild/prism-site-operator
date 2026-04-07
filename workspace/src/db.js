@@ -14,6 +14,12 @@ const defaultPortfolioConfig = {
   theme: {
     paletteId: 'paper_ink',
   },
+  brand: {
+    logo: {
+      url: '',
+      alt: '',
+    },
+  },
   seo: {
     title: 'Deke — Personal Portfolio',
     description: 'Simple personal portfolio starter built with Next.js and a lightweight admin workflow.',
@@ -128,6 +134,7 @@ function parsePortfolioConfig(configJson) {
     if (!parsed || typeof parsed !== 'object') return defaultPortfolioConfig;
 
     const seo = parsed.seo && typeof parsed.seo === 'object' ? parsed.seo : {};
+    const brand = parsed.brand && typeof parsed.brand === 'object' ? parsed.brand : {};
     const theme = parsed.theme && typeof parsed.theme === 'object' ? parsed.theme : {};
     const hero = parsed.hero && typeof parsed.hero === 'object' ? parsed.hero : {};
     const primaryCta = hero.primaryCta && typeof hero.primaryCta === 'object' ? hero.primaryCta : {};
@@ -141,6 +148,9 @@ function parsePortfolioConfig(configJson) {
       theme: {
         paletteId:
           typeof theme.paletteId === 'string' ? theme.paletteId : defaultPortfolioConfig.theme.paletteId,
+      },
+      brand: {
+        logo: normalizeImageAsset(brand.logo, defaultPortfolioConfig.brand.logo),
       },
       seo: {
         title: typeof seo.title === 'string' ? seo.title : defaultPortfolioConfig.seo.title,

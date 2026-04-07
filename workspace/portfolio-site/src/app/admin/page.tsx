@@ -45,6 +45,7 @@ type PortfolioConfig = {
   hero?: { image?: ImageSlot };
   profile?: { avatar?: ImageSlot };
   about?: { image?: ImageSlot };
+  brand?: { logo?: ImageSlot };
 };
 
 type InquiryItem = {
@@ -529,7 +530,7 @@ export default function AdminPage() {
     await loadAssets();
   }
 
-  async function assignAssetToSlot(slot: "hero" | "avatar" | "about", asset: AssetItem) {
+  async function assignAssetToSlot(slot: "hero" | "avatar" | "about" | "logo", asset: AssetItem) {
     try {
       const res = await fetch("/api/portfolio-config");
       const data = (await res.json()) as { config?: PortfolioConfig };
@@ -538,6 +539,7 @@ export default function AdminPage() {
       if (!config.hero) config.hero = {};
       if (!config.profile) config.profile = {};
       if (!config.about) config.about = {};
+      if (!config.brand) config.brand = {};
 
       const imageValue = {
         url: asset.public_url,
@@ -547,6 +549,7 @@ export default function AdminPage() {
       if (slot === "hero") config.hero.image = imageValue;
       if (slot === "avatar") config.profile.avatar = imageValue;
       if (slot === "about") config.about.image = imageValue;
+      if (slot === "logo") config.brand.logo = imageValue;
 
       const saveRes = await fetch("/api/admin/portfolio-config", {
         method: "POST",
@@ -987,6 +990,7 @@ export default function AdminPage() {
                                     <Button type="button" variant="outline" onClick={() => assignAssetToSlot("hero", asset)}>Use for hero</Button>
                                     <Button type="button" variant="outline" onClick={() => assignAssetToSlot("avatar", asset)}>Use as avatar</Button>
                                     <Button type="button" variant="outline" onClick={() => assignAssetToSlot("about", asset)}>Use for about</Button>
+                                    <Button type="button" variant="outline" onClick={() => assignAssetToSlot("logo", asset)}>Use as logo</Button>
                                     <Button type="button" variant="outline" onClick={() => startEditingAsset(asset)}>Edit metadata</Button>
                                     <a href={asset.public_url} target="_blank" rel="noreferrer" className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-black/10 bg-white px-3 text-sm font-medium transition hover:bg-neutral-50">Open asset</a>
                                   </div>
